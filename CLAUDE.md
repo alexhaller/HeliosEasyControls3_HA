@@ -45,6 +45,15 @@ register table in clear text.
   reflects the change, then restore the original. A write that is acknowledged
   proves only that the address exists — not that it is the right setting.
 
+**Firmware updates**: check the release notes at
+https://www.heliosventilatoren.de/de/release-notes-easycontrols-3-0 on every
+project review, alongside the dependency audit. A new firmware version can add,
+move or drop registers and change the frame layout: if one has come out since the
+last check, regenerate `docs/registers.json` from a unit running it and compare
+the bundle's `RANGE_START_*` / `RANGE_END_*` table before changing any mapping.
+Last checked 2026-12-05: newest is 1.0.29 (2026-07-14, "Bugfixes" only), the
+firmware the mappings are verified against.
+
 Do not record a mapping as verified on the strength of a UI reading alone.
 Registers that merely happened to be written at the same time as a UI observation
 have produced wrong mappings here before: the Temperature Control Mode was pointed
