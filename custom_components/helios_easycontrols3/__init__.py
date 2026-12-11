@@ -20,7 +20,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
-from .const import DOMAIN, LEGACY_DOMAIN
+from .const import DOMAIN, LEGACY_DOMAINS, LEGACY_UNIQUE_ID_SUFFIXES
 from .EasyControls3Instance import EasyControls3Instance
 
 type EasyControls3Coordinator = DataUpdateCoordinator[EasyControls3Instance]
@@ -45,13 +45,19 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Import config entries left behind under the pre-2026.11 domain."""
-    legacy_entries = hass.config_entries.async_entries(LEGACY_DOMAIN)
+    """Import config entries left behind under a legacy domain."""
+    for legacy_domain in LEGACY_DOMAINS:
+        await _async_import_legacy_entries(hass, legacy_domain)
+    return True
+
+
+async def _async_import_legacy_entries(hass: HomeAssistant, legacy_domain: str) -> None:
+    legacy_entries = hass.config_entries.async_entries(legacy_domain)
     if not legacy_entries:
-        return True
+        return
 
     try:
-        await async_get_integration(hass, LEGACY_DOMAIN)
+        await async_get_integration(hass, legacy_domain)
     except IntegrationNotFound:
         pass
     else:
@@ -60,10 +66,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         _LOGGER.error(
             "Remove the old custom_components/%s folder and restart; its "
             "entries are migrated to %s once it is gone",
-            LEGACY_DOMAIN,
+            legacy_domain,
             DOMAIN,
         )
-        return True
+        return
 
     for legacy in legacy_entries:
         # Not awaited: the new entry is set up as soon as it is added, and that
@@ -75,7 +81,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 data={"host": legacy.data["host"], "title": legacy.title},
             )
         )
-    return True
+
+
+def _migrated_unique_id(unique_id: str) -> str:
+    """Map a legacy unique id "<serial>_<suffix>" to the current suffix."""
+    serial, separator, suffix = unique_id.partition("_")
+    if separator and suffix in LEGACY_UNIQUE_ID_SUFFIXES:
+        return f"{serial}_{LEGACY_UNIQUE_ID_SUFFIXES[suffix]}"
+    return unique_id
 
 
 async def _async_adopt_legacy_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -88,7 +101,8 @@ async def _async_adopt_legacy_entry(hass: HomeAssistant, entry: ConfigEntry) -> 
     legacy = next(
         (
             candidate
-            for candidate in hass.config_entries.async_entries(LEGACY_DOMAIN)
+            for legacy_domain in LEGACY_DOMAINS
+            for candidate in hass.config_entries.async_entries(legacy_domain)
             if candidate.data.get("host") == entry.data["host"]
         ),
         None,
@@ -100,8 +114,13 @@ async def _async_adopt_legacy_entry(hass: HomeAssistant, entry: ConfigEntry) -> 
     # on it that still belongs to that entry.
     entity_registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(entity_registry, legacy.entry_id):
+        # Passing the unchanged unique id would count as a conflict with itself
+        unique_id = _migrated_unique_id(entity.unique_id)
         entity_registry.async_update_entity_platform(
-            entity.entity_id, DOMAIN, new_config_entry_id=entry.entry_id
+            entity.entity_id,
+            DOMAIN,
+            new_config_entry_id=entry.entry_id,
+            **({"new_unique_id": unique_id} if unique_id != entity.unique_id else {}),
         )
 
     device_registry = dr.async_get(hass)
@@ -109,14 +128,18 @@ async def _async_adopt_legacy_entry(hass: HomeAssistant, entry: ConfigEntry) -> 
         device_registry.async_update_device(
             device.id,
             new_config_entry_id=entry.entry_id,
+            # EasyControls3_homeassistant stored the serial as an int; entities
+            # identify the device by str(serial), so normalise it here.
             new_identifiers={
-                (DOMAIN if domain == LEGACY_DOMAIN else domain, identifier)
+                (DOMAIN, str(identifier))
+                if domain in LEGACY_DOMAINS
+                else (domain, identifier)
                 for domain, identifier in device.identifiers
             },
         )
 
     await hass.config_entries.async_remove(legacy.entry_id)
-    _LOGGER.info("Migrated %s from %s to %s", entry.title, LEGACY_DOMAIN, DOMAIN)
+    _LOGGER.info("Migrated %s from %s to %s", entry.title, legacy.domain, DOMAIN)
 
 
 async def async_setup_entry(
