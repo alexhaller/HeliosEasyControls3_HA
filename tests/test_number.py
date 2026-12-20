@@ -1,16 +1,133 @@
-"""Constant-flow labels track the device without changing values or writes."""
+"""Numbers read and write their own device value; constant-flow labels track the
+device without changing values or writes."""
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.helios_easycontrols3 import EasyControls3Coordinator
+from custom_components.helios_easycontrols3 import EasyControls3Coordinator, number
+from custom_components.helios_easycontrols3.KWLStates import KWLState
 from custom_components.helios_easycontrols3.number import (
+    CONSTANT_FLOW_NUMBERS,
+    NUMBERS,
     ConstantFlowNumber,
+    EasyControls3Number,
     async_setup_entry,
 )
 
+from .conftest import (
+    SERIAL,
+    blank_device,
+    mock_coordinator,
+    mock_device,
+    setup_platform,
+)
 from .test_device import MARKERS, _frame, _parsed
+
+DESCRIPTIONS = {description.key: description for description in NUMBERS}
+
+# Description key -> (device property read, device method written, the arguments
+# it gets for an entered 12.7: whole-number registers truncate, temperatures do not)
+SETTINGS: dict[str, tuple[str, str, tuple[Any, ...]]] = {
+    "atHomeFanSpeed": ("AtHomeFanSpeed", "setFanSpeed", (12, KWLState.AtHome)),
+    "awayFanSpeed": ("AwayFanSpeed", "setFanSpeed", (12, KWLState.Away)),
+    "intensivFanSpeed": ("IntensivFanSpeed", "setFanSpeed", (12, KWLState.Intensive)),
+    "individualExtractFanSpeed": (
+        "IndividualExtractFanSpeed",
+        "setIndividualExtractFanSpeed",
+        (12,),
+    ),
+    "individualSupplyFanSpeed": (
+        "IndividualSupplyFanSpeed",
+        "setIndividualSupplyFanSpeed",
+        (12,),
+    ),
+    "extraExtractFanSpeed": ("ExtraExtractFanSpeed", "setExtraExtractFanSpeed", (12,)),
+    "extraSupplyFanSpeed": ("ExtraSupplyFanSpeed", "setExtraSupplyFanSpeed", (12,)),
+    "homeAirTempTarget": ("HomeAirTempTarget", "setHomeAirTempTarget", (12.7,)),
+    "awayAirTempTarget": ("AwayAirTempTarget", "setAwayAirTempTarget", (12.7,)),
+    "boostAirTempTarget": ("BoostAirTempTarget", "setBoostAirTempTarget", (12.7,)),
+    "extraAirTempTarget": ("ExtraAirTempTarget", "setExtraAirTempTarget", (12.7,)),
+    "individualAirTempTarget": (
+        "IndividualAirTempTarget",
+        "setIndividualAirTempTarget",
+        (12.7,),
+    ),
+    "maxRH": ("maxRH", "setMaxRH", (12,)),
+    "maxCO2": ("maxCO2", "setMaxCO2", (12,)),
+    "extractFanBalance": ("extractFanBalance", "setExtractFanBalance", (12,)),
+    "supplyFanBalance": ("supplyFanBalance", "setSupplyFanBalance", (12,)),
+    "maxFanSpeedExtract": ("maxFanSpeedExtract", "setMaxFanSpeedExtract", (12,)),
+    "maxFanSpeedSupply": ("maxFanSpeedSupply", "setMaxFanSpeedSupply", (12,)),
+    "postHeaterWinterSetpoint": (
+        "postHeaterWinterSetpoint",
+        "setPostHeaterWinterSetpoint",
+        (12.7,),
+    ),
+    "mlvSupplyLowerLimit": ("mlvSupplyLowerLimit", "setMlvSupplyLowerLimit", (12.7,)),
+    "supplyAirDefrostTemp": (
+        "supplyAirDefrostTemp",
+        "setSupplyAirDefrostTemp",
+        (12.7,),
+    ),
+    "mlvSummerSetpoint": ("mlvSummerSetpoint", "setMlvSummerSetpoint", (12.7,)),
+    "mlvWinterSetpoint": ("mlvWinterSetpoint", "setMlvWinterSetpoint", (12.7,)),
+    "filterReminderAutoTime": (
+        "filterReminderAutoTime",
+        "setFilterReminderAutoTime",
+        (12,),
+    ),
+}
+CONSTANT_FLOW_KEYS = {description.key for description in CONSTANT_FLOW_NUMBERS}
+
+
+def test_every_number_is_covered() -> None:
+    assert len(DESCRIPTIONS) == len(NUMBERS)
+    assert set(DESCRIPTIONS) == set(SETTINGS)
+    assert CONSTANT_FLOW_KEYS == {
+        "cfBaseAirflow_away_supply",
+        "cfBaseAirflow_away_extract",
+        "cfBaseAirflow_home_supply",
+        "cfBaseAirflow_home_extract",
+        "cfBaseAirflow_boost_supply",
+        "cfBaseAirflow_boost_extract",
+    }
+
+
+@pytest.mark.parametrize("key", SETTINGS)
+def test_state_follows_the_device_property(key: str) -> None:
+    device = mock_device()
+    entity = EasyControls3Number(mock_coordinator(device), DESCRIPTIONS[key])
+
+    assert entity.unique_id == f"{SERIAL}_{key}"
+    for value in (17, None):
+        setattr(device, SETTINGS[key][0], value)
+        assert entity.native_value == value
+
+
+@pytest.mark.parametrize("key", SETTINGS)
+async def test_setting_writes_the_value(key: str) -> None:
+    _, method, args = SETTINGS[key]
+    device = mock_device()
+    coordinator = mock_coordinator(device)
+    entity = EasyControls3Number(coordinator, DESCRIPTIONS[key])
+
+    await entity.async_set_native_value(12.7)
+
+    getattr(device, method).assert_awaited_once_with(*args)
+    coordinator.async_request_refresh.assert_awaited_once_with()
+
+
+async def test_constant_flow_numbers_only_with_constant_flow() -> None:
+    device = blank_device()
+
+    _, entities = await setup_platform(number, device)
+    assert set(entities) == set(DESCRIPTIONS)
+
+    device._cfSupported = True
+    _, entities = await setup_platform(number, device)
+    assert set(entities) == set(DESCRIPTIONS) | CONSTANT_FLOW_KEYS
 
 
 async def _cf_entities() -> tuple[EasyControls3Coordinator, list[ConstantFlowNumber]]:
