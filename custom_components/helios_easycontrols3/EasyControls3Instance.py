@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import logging
+from dataclasses import dataclass, field
 
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from websockets.asyncio.client import connect
@@ -269,6 +270,15 @@ _CF_AIRFLOW_REG: dict[str, int] = {
     "boost_extract": _REG_CF_BOOST_EXTRACT_AIRFLOW,
 }
 
+_CF_AIRFLOW_BUF: dict[str, int] = {
+    "away_supply": _BUF_CF_AWAY_SUPPLY_AIRFLOW,
+    "away_extract": _BUF_CF_AWAY_EXTRACT_AIRFLOW,
+    "home_supply": _BUF_CF_HOME_SUPPLY_AIRFLOW,
+    "home_extract": _BUF_CF_HOME_EXTRACT_AIRFLOW,
+    "boost_supply": _BUF_CF_BOOST_SUPPLY_AIRFLOW,
+    "boost_extract": _BUF_CF_BOOST_EXTRACT_AIRFLOW,
+}
+
 _READ_REQUEST = bytes.fromhex("0300f6000000f900")
 _WRITE_OK = bytes.fromhex("0200f500f700")
 
@@ -319,6 +329,14 @@ def _firmware_version(data: bytes) -> tuple[int, ...] | None:
     return tuple(parts)
 
 
+def _sensor_slots(
+    data: bytes, first: int, count: int, absent: tuple[int, ...]
+) -> tuple[int | None, ...]:
+    """Read consecutive sensor words; a slot without a sensor holds an absent value."""
+    words = (_word(data, first + index) for index in range(count))
+    return tuple(None if word in absent else word for word in words)
+
+
 def _find_extended_start(data: bytes) -> int | None:
     """Locate the extended block by walking the reply's range length markers.
 
@@ -344,135 +362,397 @@ def _find_extended_start(data: bytes) -> int | None:
     return None
 
 
+def _device_model(code: int) -> str | None:
+    models = deviceInfo["device_model_data"]
+    return models[code] if code < len(models) else None
+
+
+def _device_type(code: int) -> str | None:
+    types = deviceInfo["device_type_data"]
+    # Newer units report codes the lookup table does not have yet
+    return types[code] if code < len(types) else extraDeviceTypes.get(code)
+
+
+def _kwl_state(state: int, boost_timer: int, individual_timer: int) -> KWLState:
+    if individual_timer:
+        return KWLState.Individual
+    if boost_timer:
+        return KWLState.Intensive
+    if state:
+        return KWLState.Away
+    return KWLState.AtHome
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DeviceState:
+    """Everything one reply of the unit holds; None where it holds no value."""
+
+    # Device info
+    device_model: str | None = None
+    device_type: str | None = None
+    firmware_version: tuple[int, ...] | None = None
+    serial_nr: int | None = None
+
+    # Hardware state
+    current_fan_speed: int | None = None
+    outside_temperature: float | None = None
+    supply_temperature: float | None = None
+    indoor_temperature: float | None = None
+    exhaust_temperature: float | None = None
+    extract_fan_rpm: int | None = None
+    supply_fan_rpm: int | None = None
+    air_rh: int | None = None
+    rh_level: int | None = None
+    co2_level: int | None = None
+    co2_value: int | None = None
+    multisensor_temp: float | None = None
+    multisensor_rh: int | None = None
+    rh_sensors: tuple[int | None, ...] = (None,) * 6
+    co2_sensors: tuple[int | None, ...] = (None,) * 6
+    voc_sensors: tuple[int | None, ...] = (None,) * 4
+
+    # Software state
+    kwl_state: KWLState | None = None
+    is_on: bool | None = None
+    defrosting: bool | None = None
+    boost_timer_remaining: int | None = None
+    individual_timer_remaining: int | None = None
+    extra_timer_remaining: int | None = None
+    weekly_timer_enabled: bool | None = None
+    cell_state: CellState | None = None
+    total_uptime_years: int | None = None
+    total_uptime_hours: int | None = None
+    current_uptime_hours: int | None = None
+    filter_remaining_days: int | None = None
+    emergency_stop_activated: bool | None = None
+    limp_mode: bool | None = None
+    device_enabled: bool | None = None
+    mlv_state: int | None = None
+    cloud_status: int | None = None
+
+    # Digital outputs
+    bypass_open: bool | None = None
+    io_extract_fan: int | None = None
+    io_supply_fan: int | None = None
+    io_error: bool | None = None
+    io_heater: bool | None = None
+    io_extra_heater: bool | None = None
+
+    # Settings
+    supply_heating_adjust_mode: int | None = None
+    individual_extract_fan_speed: int | None = None
+    individual_supply_fan_speed: int | None = None
+    extra_air_temp_target: float | None = None
+    extra_extract_fan_speed: int | None = None
+    extra_supply_fan_speed: int | None = None
+    extra_mode_duration: datetime.time | None = None
+    individual_air_temp_target: float | None = None
+    rh_control_away: bool | None = None
+    co2_control_away: bool | None = None
+    away_air_temp_target: float | None = None
+    filter_reminder_enabled: bool | None = None
+    rh_control_home: bool | None = None
+    co2_control_home: bool | None = None
+    home_air_temp_target: float | None = None
+    rh_control_boost: bool | None = None
+    co2_control_boost: bool | None = None
+    boost_air_temp_target: float | None = None
+    cool_heat_recovery: bool | None = None
+    heat_exchanger: int | None = None
+    max_co2: int | None = None
+    max_rh: int | None = None
+    stepless_bypass: bool | None = None
+    bypass_setting: bool | None = None
+    intensive_duration: datetime.time | None = None
+    individual_mode_duration: datetime.time | None = None
+    filter_interval: int | None = None
+    filter_changed: datetime.date | None = None
+    filter_due: datetime.date | None = None
+    at_home_fan_speed: int | None = None
+    away_fan_speed: int | None = None
+    intensive_fan_speed: int | None = None
+    extract_fan_balance: int | None = None
+    supply_fan_balance: int | None = None
+    extra_enabled: bool | None = None
+    filter_reminder_auto_time: int | None = None
+    max_fan_speed_extract: int | None = None
+    max_fan_speed_supply: int | None = None
+    mlv_supply_lower_limit: float | None = None
+    supply_air_defrost_temp: float | None = None
+    mlv_summer_setpoint: float | None = None
+    mlv_winter_setpoint: float | None = None
+    rh_level_mode: int | None = None
+    post_heater_winter_setpoint: float | None = None
+
+    # Constant flow: None, and no base airflow, unless cf_supported
+    cf_supported: bool = False
+    cf_fan_speed_unit: int | None = None
+    cf_base_airflow: dict[str, int] = field(default_factory=dict)
+    measured_supply: int | None = None
+    measured_extract: int | None = None
+    cf_limiter_active: bool | None = None
+    cf_supply_fan_load: int | None = None
+    cf_extract_fan_load: int | None = None
+
+    # Extended block: None unless extended_supported
+    extended_supported: bool = False
+    condensation_prevention: int | None = None
+    supply_airflow: int | None = None
+    extract_airflow: int | None = None
+    tor_connected: bool | None = None
+    cf_fan_speed: int | None = None
+    timed_function_enabled: bool | None = None
+    timed_function_start: datetime.date | None = None
+    timed_function_end: datetime.date | None = None
+    timed_function_mode: int | None = None
+    timed_function_return_mode: int | None = None
+    constant_fan_max: int | None = None
+    constant_fan_min: int | None = None
+    constant_fan_balance: int | None = None
+    constant_airflow_alert: bool | None = None
+
+    @property
+    def sw_version(self) -> str | None:
+        """The firmware version as the web UI shows it, e.g. 1.0.29."""
+        if self.firmware_version is None:
+            return None
+        return ".".join(str(part) for part in self.firmware_version)
+
+    @property
+    def rh_sensor_count(self) -> int:
+        return sum(1 for v in self.rh_sensors if v is not None)
+
+    @property
+    def co2_sensor_count(self) -> int:
+        return sum(1 for v in self.co2_sensors if v is not None)
+
+    @property
+    def voc_sensor_count(self) -> int:
+        return sum(1 for v in self.voc_sensors if v is not None)
+
+
+def _parse_state(data: bytes) -> DeviceState:
+    """Build the complete state from one reply, or raise without building any."""
+    if len(data) < _MIN_REPLY_WORDS * 2:
+        raise InvalidReply(
+            translation_domain=DOMAIN,
+            translation_key="invalid_reply",
+            translation_placeholders={
+                "length": str(len(data)),
+                "minimum": str(_MIN_REPLY_WORDS * 2),
+            },
+        )
+
+    model_code = _low(data, _BUF_MACHINE_MODEL)
+    type_code = _low(data, _BUF_MACHINE_TYPE)
+    firmware_version = _firmware_version(data)
+
+    co2 = _word(data, _BUF_CO2_VALUE)
+    multi_temp = _word(data, _BUF_MULTISENSOR_TEMP)
+    multi_rh = _word(data, _BUF_MULTISENSOR_RH)
+
+    boost = _word(data, _BUF_BOOST_TIMER)
+    fire = _word(data, _BUF_INDIVIDUAL_TIMER)
+    cell_raw = _low(data, _BUF_CELL_STATE)
+
+    filter_interval = _word(data, _BUF_FILTER_INTERVAL)
+    # A unit whose filter date was never set reports day/month 0
+    filter_changed = _date_or_none(
+        _low(data, _BUF_FILTER_CHANGED_DAY),
+        _low(data, _BUF_FILTER_CHANGED_MONTH),
+        _low(data, _BUF_FILTER_CHANGED_YEAR),
+    )
+
+    cf_supported = (
+        _word(data, _BUF_CONSTANT_FLOW) == _CONSTANT_FLOW_RANGE_WORDS
+        and len(data) // 2 >= _BUF_CONSTANT_FLOW + _CONSTANT_FLOW_RANGE_WORDS
+        and firmware_version is not None
+        and firmware_version >= _CF_MIN_FIRMWARE
+    )
+
+    def cf_word(offset: int) -> int | None:
+        return _word(data, offset) if cf_supported else None
+
+    base = _find_extended_start(data)
+    if base is None:
+        LOGGER.debug("extended range not present in reply")
+
+    def ext_word(offset: int) -> int | None:
+        return None if base is None else _word(data, base + offset)
+
+    def ext_low(offset: int) -> int | None:
+        return None if base is None else _low(data, base + offset)
+
+    def ext_flag(offset: int) -> bool | None:
+        return None if base is None else bool(_low(data, base + offset))
+
+    def ext_date(day: int, month: int, year: int) -> datetime.date | None:
+        if base is None:
+            return None
+        return _date_or_none(
+            _low(data, base + day), _low(data, base + month), _low(data, base + year)
+        )
+
+    return DeviceState(
+        # Device info
+        device_model=_device_model(model_code) or f"Unknown model ({model_code})",
+        device_type=_device_type(type_code) or f"Unknown type ({type_code})",
+        firmware_version=firmware_version,
+        serial_nr=_word(data, _BUF_SERIAL_MSW) * 65536 + _word(data, _BUF_SERIAL_LSW),
+        # Hardware state
+        current_fan_speed=_low(data, _BUF_FAN_SPEED),
+        outside_temperature=_kelvin_word_to_celsius(data, _BUF_TEMP_OUTDOOR),
+        supply_temperature=_kelvin_word_to_celsius(data, _BUF_TEMP_SUPPLY),
+        indoor_temperature=_kelvin_word_to_celsius(data, _BUF_TEMP_EXTRACT),
+        exhaust_temperature=_kelvin_word_to_celsius(data, _BUF_TEMP_EXHAUST),
+        extract_fan_rpm=_word(data, _BUF_EXTR_FAN_RPM),
+        supply_fan_rpm=_word(data, _BUF_SUPP_FAN_RPM),
+        air_rh=_low(data, _BUF_RH_VALUE),
+        rh_level=_low(data, _BUF_RH_LEVEL),
+        co2_level=_word(data, _BUF_CO2_LEVEL),
+        co2_value=None if co2 in (0, 0xFFFF) else co2,
+        multisensor_temp=None if multi_temp == 0xFFFF else float(multi_temp),
+        multisensor_rh=None if multi_rh == 0xFFFF else multi_rh,
+        rh_sensors=_sensor_slots(data, _BUF_RH_SENSOR_0, 6, absent=(0xFFFF,)),
+        co2_sensors=_sensor_slots(data, _BUF_CO2_SENSOR_0, 6, absent=(0xFFFF,)),
+        voc_sensors=_sensor_slots(data, _BUF_VOC_SENSOR_0, 4, absent=(0xFFFF, 0)),
+        # Software state
+        kwl_state=_kwl_state(_low(data, _BUF_STATE), boost, fire),
+        is_on=_low(data, _BUF_MODE) == 0,
+        defrosting=bool(_low(data, _BUF_DEFROSTING)),
+        boost_timer_remaining=boost,
+        individual_timer_remaining=fire,
+        extra_timer_remaining=_word(data, _BUF_EXTRA_TIMER),
+        weekly_timer_enabled=bool(_low(data, _BUF_WEEKLY_TIMER)),
+        cell_state=CellState(cell_raw) if cell_raw < 4 else None,
+        total_uptime_years=_word(data, _BUF_UPTIME_YEARS),
+        total_uptime_hours=_word(data, _BUF_UPTIME_HOURS),
+        current_uptime_hours=_word(data, _BUF_CURRENT_UPTIME),
+        filter_remaining_days=_word(data, _BUF_FILTER_REMAINING),
+        emergency_stop_activated=bool(_low(data, _BUF_EMERGENCY_STOP)),
+        limp_mode=bool(_low(data, _BUF_LIMP_MODE)),
+        device_enabled=bool(_low(data, _BUF_DEVICE_ENABLED)),
+        mlv_state=_word(data, _BUF_MLV_STATE),
+        cloud_status=_word(data, _BUF_CLOUD_STATUS),
+        # Digital outputs
+        bypass_open=bool(_low(data, _BUF_IO_BYPASS)),
+        # The two fan outputs carry the drive level, not an on/off state.
+        io_extract_fan=_word(data, _BUF_IO_EXTRACT_FAN),
+        io_supply_fan=_word(data, _BUF_IO_SUPPLY_FAN),
+        io_error=bool(_low(data, _BUF_IO_ERROR)),
+        io_heater=bool(_low(data, _BUF_IO_HEATER)),
+        io_extra_heater=bool(_low(data, _BUF_IO_EXTRA_HEATER)),
+        # Settings
+        supply_heating_adjust_mode=_low(data, _BUF_SUPPLY_HEATING_MODE),
+        individual_extract_fan_speed=_low(data, _BUF_INDIVIDUAL_EXTR_FAN),
+        individual_supply_fan_speed=_low(data, _BUF_INDIVIDUAL_SUPP_FAN),
+        extra_air_temp_target=_kelvin_word_to_celsius(data, _BUF_EXTRA_AIR_TEMP),
+        extra_extract_fan_speed=_low(data, _BUF_EXTRA_EXTR_FAN),
+        extra_supply_fan_speed=_low(data, _BUF_EXTRA_SUPP_FAN),
+        extra_mode_duration=_minutes_to_time(_word(data, _BUF_EXTRA_TIME)),
+        individual_air_temp_target=_kelvin_word_to_celsius(
+            data, _BUF_INDIVIDUAL_AIR_TEMP
+        ),
+        rh_control_away=bool(_low(data, _BUF_RH_CTRL_AWAY)),
+        co2_control_away=bool(_low(data, _BUF_CO2_CTRL_AWAY)),
+        away_air_temp_target=_kelvin_word_to_celsius(data, _BUF_AWAY_AIR_TEMP),
+        filter_reminder_enabled=not bool(_low(data, _BUF_FILTER_REMINDER_DIS)),
+        rh_control_home=bool(_low(data, _BUF_RH_CTRL_HOME)),
+        co2_control_home=bool(_low(data, _BUF_CO2_CTRL_HOME)),
+        home_air_temp_target=_kelvin_word_to_celsius(data, _BUF_HOME_AIR_TEMP),
+        rh_control_boost=bool(_low(data, _BUF_BOOST_RH_CTRL)),
+        co2_control_boost=bool(_low(data, _BUF_BOOST_CO2_CTRL)),
+        boost_air_temp_target=_kelvin_word_to_celsius(data, _BUF_BOOST_AIR_TEMP),
+        cool_heat_recovery=not bool(_low(data, _BUF_COOLRECOVERY_DISABLED)),
+        heat_exchanger=_low(data, _BUF_CELL_TYPE),
+        max_co2=_word(data, _BUF_MAX_CO2),
+        max_rh=_low(data, _BUF_MAX_RH),
+        stepless_bypass=bool(_low(data, _BUF_PARTIAL_BYPASS)),
+        bypass_setting=not bool(_low(data, _BUF_BYPASS_LOCKED)),
+        intensive_duration=_minutes_to_time(_word(data, _BUF_BOOST_DURATION)),
+        individual_mode_duration=_minutes_to_time(
+            _word(data, _BUF_INDIVIDUAL_DURATION)
+        ),
+        filter_interval=filter_interval,
+        filter_changed=filter_changed,
+        filter_due=(
+            filter_changed + datetime.timedelta(days=filter_interval)
+            if filter_changed
+            else None
+        ),
+        at_home_fan_speed=_low(data, _BUF_HOME_SPEED),
+        away_fan_speed=_low(data, _BUF_AWAY_SPEED),
+        intensive_fan_speed=_low(data, _BUF_BOOST_SPEED),
+        extract_fan_balance=_low(data, _BUF_EXTR_FAN_BALANCE),
+        supply_fan_balance=_low(data, _BUF_SUPP_FAN_BALANCE),
+        extra_enabled=bool(_low(data, _BUF_EXTRA_ENABLED)),
+        filter_reminder_auto_time=_word(data, _BUF_FILTER_REMINDER_AUTO_TIME),
+        max_fan_speed_extract=_low(data, _BUF_MAX_FANSPEED_EXTRACT),
+        max_fan_speed_supply=_low(data, _BUF_MAX_FANSPEED_SUPPLY),
+        mlv_supply_lower_limit=_kelvin_word_to_celsius(
+            data, _BUF_MLV_SUPPLY_LOWER_LIMIT
+        ),
+        supply_air_defrost_temp=_kelvin_word_to_celsius(
+            data, _BUF_SUPPLY_AIR_DEFROST_TEMP
+        ),
+        mlv_summer_setpoint=_kelvin_word_to_celsius(data, _BUF_MLV_SUMMER_SETPOINT),
+        mlv_winter_setpoint=_kelvin_word_to_celsius(data, _BUF_MLV_WINTER_SETPOINT),
+        rh_level_mode=_low(data, _BUF_RH_LEVEL_MODE),
+        post_heater_winter_setpoint=_kelvin_word_to_celsius(
+            data, _BUF_POST_HEATER_WINTER_SETPOINT
+        ),
+        # Constant flow
+        cf_supported=cf_supported,
+        cf_fan_speed_unit=cf_word(_BUF_CF_FAN_SPEED_UNIT),
+        cf_base_airflow=(
+            {key: _word(data, offset) for key, offset in _CF_AIRFLOW_BUF.items()}
+            if cf_supported
+            else {}
+        ),
+        measured_supply=cf_word(_BUF_MEASURED_SUPPLY),
+        measured_extract=cf_word(_BUF_MEASURED_EXTRACT),
+        cf_limiter_active=(
+            bool(_low(data, _BUF_CF_LIMITER_ACTIVE)) if cf_supported else None
+        ),
+        cf_supply_fan_load=cf_word(_BUF_CF_SUPPLY_FANLOAD),
+        cf_extract_fan_load=cf_word(_BUF_CF_EXTRACT_FANLOAD),
+        # Extended block
+        extended_supported=base is not None,
+        condensation_prevention=ext_word(_EXT_CONDENSATION_PREVENTION),
+        supply_airflow=ext_word(_EXT_SUPPLY_AIRFLOW),
+        extract_airflow=ext_word(_EXT_EXTRACT_AIRFLOW),
+        tor_connected=ext_flag(_EXT_TOR_CONNECTED),
+        cf_fan_speed=ext_word(_EXT_CF_FAN_SPEED),
+        timed_function_enabled=ext_flag(_EXT_TIMED_ENABLED),
+        timed_function_start=ext_date(
+            _EXT_TIMED_START_DAY, _EXT_TIMED_START_MONTH, _EXT_TIMED_START_YEAR
+        ),
+        timed_function_end=ext_date(
+            _EXT_TIMED_END_DAY, _EXT_TIMED_END_MONTH, _EXT_TIMED_END_YEAR
+        ),
+        timed_function_mode=ext_low(_EXT_TIMED_MODE),
+        timed_function_return_mode=ext_low(_EXT_TIMED_RETURN_MODE),
+        constant_fan_max=ext_word(_EXT_CONSTANT_FAN_MAX),
+        constant_fan_min=ext_word(_EXT_CONSTANT_FAN_MIN),
+        constant_fan_balance=ext_word(_EXT_CONSTANT_FAN_BALANCE),
+        constant_airflow_alert=ext_flag(_EXT_CONSTANT_AIRFLOW_ALERT),
+    )
+
+
 class EasyControls3Instance:
     def __init__(self, url: str) -> None:
         self._lock = asyncio.Lock()
         # An IPv6 address needs brackets in a URL
         host = f"[{url}]" if ":" in url else url
         self._url: str = f"ws://{host}:80"
-        self._deviceModel: str | None = None
-        self._deviceType: str | None = None
         self._reportedUnknownDevice = False
-        self._firmwareVersion: tuple[int, ...] | None = None
-        self._cfSupported = False
-        self._cfFanSpeedUnit: int | None = None
-        self._extendedSupported = False
-        self._SerialNR: int | None = None
-        self._instanceState: KWLState | None = None
-        self._CurrentFanSpeed: int | None = None
-        self._intensivFanSpeed: int | None = None
-        self._atHomeFanSpeed: int | None = None
-        self._awayFanSpeed: int | None = None
-        self._intensivDuration: datetime.time | None = None
-        self._OutsideTemperature: float | None = None
-        self._SupplyTemperature: float | None = None
-        self._IndoorTemperature: float | None = None
-        self._ExhaustTemperature: float | None = None
-        self._AirRH: int | None = None
-        self._filterInterval: int | None = None
-        self._filterChanged: datetime.date | None = None
-        self._filterDue: datetime.date | None = None
-        self._isOn: bool | None = None
-        self._extractFanRPM: int | None = None
-        self._supplyFanRPM: int | None = None
-        self._cellState: CellState | None = None
-        self._defrosting: bool | None = None
-        self._weeklyTimerEnabled: bool | None = None
-        self._emergencyStopActivated: bool | None = None
-        self._bypassOpen: bool | None = None
-        self._totalUptimeYears: int | None = None
-        self._totalUptimeHours: int | None = None
-        self._currentUptimeHours: int | None = None
-        self._filterRemainingDays: int | None = None
-        self._homeAirTempTarget: float | None = None
-        self._awayAirTempTarget: float | None = None
-        self._boostAirTempTarget: float | None = None
-        self._extraAirTempTarget: float | None = None
-        self._individualAirTempTarget: float | None = None
-        self._rhSensors: list[int | None] = [None] * 6
-        self._co2Sensors: list[int | None] = [None] * 6
-        self._vocSensors: list[int | None] = [None] * 4
-        self._boostTimerRemaining: int | None = None
-        self._individualTimerRemaining: int | None = None
-        self._rhControlHome: bool | None = None
-        self._co2ControlHome: bool | None = None
-        self._rhControlAway: bool | None = None
-        self._co2ControlAway: bool | None = None
-        self._rhControlBoost: bool | None = None
-        self._co2ControlBoost: bool | None = None
-        self._filterReminderEnabled: bool | None = None
-        self._extraTimerRemaining: int | None = None
-        self._individualExtractFanSpeed: int | None = None
-        self._individualSupplyFanSpeed: int | None = None
-        self._extraExtractFanSpeed: int | None = None
-        self._extraSupplyFanSpeed: int | None = None
-        self._extraModeDuration: datetime.time | None = None
-        self._individualModeDuration: datetime.time | None = None
-        self._supplyHeatingAdjustMode: int | None = None
-        self._maxRH: int | None = None
-        self._maxCO2: int | None = None
-        self._bypassSetting: bool | None = None
-        self._steplessBypass: bool | None = None
-        self._coolHeatRecovery: bool | None = None
-        self._heatExchanger: int | None = None
+        # Replaced as a whole by every reply, never changed in place
+        self._state = DeviceState()
 
-        # Hardware state
-        self._rhLevel: int | None = None
-        self._co2Level: int | None = None
-        self._co2Value: int | None = None
-        self._multisensorTemp: float | None = None
-        self._multisensorRH: int | None = None
-
-        # Software state
-        self._limpMode: bool | None = None
-        self._deviceEnabled: bool | None = None
-        self._mlvState: int | None = None
-        self._cloudStatus: int | None = None
-
-        # Digital outputs
-        self._ioExtractFan: int | None = None
-        self._ioSupplyFan: int | None = None
-        self._ioError: bool | None = None
-        self._ioHeater: bool | None = None
-        self._ioExtraHeater: bool | None = None
-
-        # Settings
-        self._extractFanBalance: int | None = None
-        self._supplyFanBalance: int | None = None
-        self._extraEnabled: bool | None = None
-        self._filterReminderAutoTime: int | None = None
-        self._maxFanSpeedExtract: int | None = None
-        self._maxFanSpeedSupply: int | None = None
-        self._mlvSupplyLowerLimit: float | None = None
-        self._supplyAirDefrostTemp: float | None = None
-        self._mlvSummerSetpoint: float | None = None
-        self._mlvWinterSetpoint: float | None = None
-        self._rhLevelMode: int | None = None
-        self._postHeaterWinterSetpoint: float | None = None
-
-        # Constant flow
-        self._cfBaseAirflow: dict[str, int | None] = {}
-        self._measuredSupply: int | None = None
-        self._measuredExtract: int | None = None
-        self._cfLimiterActive: bool | None = None
-        self._cfSupplyFanLoad: int | None = None
-        self._cfExtractFanLoad: int | None = None
-
-        # Extended block
-        self._condensationPrevention: int | None = None
-        self._supplyAirflow: int | None = None
-        self._extractAirflow: int | None = None
-        self._torConnected: bool | None = None
-        self._cfFanSpeed: int | None = None
-        self._timedFunctionEnabled: bool | None = None
-        self._timedFunctionStart: datetime.date | None = None
-        self._timedFunctionEnd: datetime.date | None = None
-        self._timedFunctionMode: int | None = None
-        self._timedFunctionReturnMode: int | None = None
-        self._constantFanMax: int | None = None
-        self._constantFanMin: int | None = None
-        self._constantFanBalance: int | None = None
-        self._constantAirflowAlert: bool | None = None
+    @property
+    def state(self) -> DeviceState:
+        """What the last reply held; all None before the first one."""
+        return self._state
 
     # ---------------------------------------------------------------------------
     # Protocol helpers
@@ -541,42 +821,15 @@ class EasyControls3Instance:
         self._parseData(response)
 
     def _parseData(self, data: bytes) -> None:
-        # Checked once up front: a short reply must not leave the instance half
-        # updated by the parsers that ran before the missing word.
-        if len(data) < _MIN_REPLY_WORDS * 2:
-            raise InvalidReply(
-                translation_domain=DOMAIN,
-                translation_key="invalid_reply",
-                translation_placeholders={
-                    "length": str(len(data)),
-                    "minimum": str(_MIN_REPLY_WORDS * 2),
-                },
-            )
-        self._parse_device_info(data)
-        self._parse_hw_state(data)
-        self._parse_sw_state(data)
-        self._parse_output(data)
-        self._parse_settings(data)
-        self._parse_constant_flow(data)
-        self._parse_extended(data)
-
-    def _parse_device_info(self, data: bytes) -> None:
+        # The state is built completely before it replaces the last one, so a
+        # reply that cannot be parsed leaves the instance as it was.
+        self._state = _parse_state(data)
         model_code = _low(data, _BUF_MACHINE_MODEL)
         type_code = _low(data, _BUF_MACHINE_TYPE)
-        models = deviceInfo["device_model_data"]
-        types = deviceInfo["device_type_data"]
-        # Newer units report codes the lookup tables do not have yet
-        if type_code < len(types):
-            device_type: str | None = types[type_code]
-        else:
-            device_type = extraDeviceTypes.get(type_code)
-        known = model_code < len(models) and device_type is not None
-        self._deviceModel = (
-            models[model_code]
-            if model_code < len(models)
-            else f"Unknown model ({model_code})"
+        known = (
+            _device_model(model_code) is not None
+            and _device_type(type_code) is not None
         )
-        self._deviceType = device_type or f"Unknown type ({type_code})"
         if not known and not self._reportedUnknownDevice:
             self._reportedUnknownDevice = True
             LOGGER.warning(
@@ -584,207 +837,6 @@ class EasyControls3Instance:
                 model_code,
                 type_code,
             )
-        self._firmwareVersion = _firmware_version(data)
-        self._SerialNR = _word(data, _BUF_SERIAL_MSW) * 65536 + _word(
-            data, _BUF_SERIAL_LSW
-        )
-
-    def _parse_hw_state(self, data: bytes) -> None:
-        self._CurrentFanSpeed = _low(data, _BUF_FAN_SPEED)
-        self._OutsideTemperature = _kelvin_word_to_celsius(data, _BUF_TEMP_OUTDOOR)
-        self._SupplyTemperature = _kelvin_word_to_celsius(data, _BUF_TEMP_SUPPLY)
-        self._IndoorTemperature = _kelvin_word_to_celsius(data, _BUF_TEMP_EXTRACT)
-        self._ExhaustTemperature = _kelvin_word_to_celsius(data, _BUF_TEMP_EXHAUST)
-        self._extractFanRPM = _word(data, _BUF_EXTR_FAN_RPM)
-        self._supplyFanRPM = _word(data, _BUF_SUPP_FAN_RPM)
-        self._AirRH = _low(data, _BUF_RH_VALUE)
-        self._rhLevel = _low(data, _BUF_RH_LEVEL)
-        self._co2Level = _word(data, _BUF_CO2_LEVEL)
-        co2 = _word(data, _BUF_CO2_VALUE)
-        self._co2Value = None if co2 in (0, 0xFFFF) else co2
-        multi_temp = _word(data, _BUF_MULTISENSOR_TEMP)
-        self._multisensorTemp = None if multi_temp == 0xFFFF else float(multi_temp)
-        multi_rh = _word(data, _BUF_MULTISENSOR_RH)
-        self._multisensorRH = None if multi_rh == 0xFFFF else multi_rh
-        for i in range(6):
-            v = _word(data, _BUF_RH_SENSOR_0 + i)
-            self._rhSensors[i] = None if v == 0xFFFF else v
-        for i in range(6):
-            v = _word(data, _BUF_CO2_SENSOR_0 + i)
-            self._co2Sensors[i] = None if v == 0xFFFF else v
-        for i in range(4):
-            v = _word(data, _BUF_VOC_SENSOR_0 + i)
-            self._vocSensors[i] = None if v == 0xFFFF or v == 0 else v
-
-    def _parse_sw_state(self, data: bytes) -> None:
-        state = _low(data, _BUF_STATE)
-        boost = _word(data, _BUF_BOOST_TIMER)
-        fire = _word(data, _BUF_INDIVIDUAL_TIMER)
-        if fire:
-            self._instanceState = KWLState.Individual
-        elif boost:
-            self._instanceState = KWLState.Intensive
-        elif state:
-            self._instanceState = KWLState.Away
-        else:
-            self._instanceState = KWLState.AtHome
-        self._isOn = _low(data, _BUF_MODE) == 0
-        self._defrosting = bool(_low(data, _BUF_DEFROSTING))
-        self._boostTimerRemaining = boost
-        self._individualTimerRemaining = fire
-        self._extraTimerRemaining = _word(data, _BUF_EXTRA_TIMER)
-        self._weeklyTimerEnabled = bool(_low(data, _BUF_WEEKLY_TIMER))
-        cell_raw = _low(data, _BUF_CELL_STATE)
-        self._cellState = CellState(cell_raw) if cell_raw < 4 else None
-        self._totalUptimeYears = _word(data, _BUF_UPTIME_YEARS)
-        self._totalUptimeHours = _word(data, _BUF_UPTIME_HOURS)
-        self._currentUptimeHours = _word(data, _BUF_CURRENT_UPTIME)
-        self._filterRemainingDays = _word(data, _BUF_FILTER_REMAINING)
-        self._emergencyStopActivated = bool(_low(data, _BUF_EMERGENCY_STOP))
-        self._limpMode = bool(_low(data, _BUF_LIMP_MODE))
-        self._deviceEnabled = bool(_low(data, _BUF_DEVICE_ENABLED))
-        self._mlvState = _word(data, _BUF_MLV_STATE)
-        self._cloudStatus = _word(data, _BUF_CLOUD_STATUS)
-
-    def _parse_output(self, data: bytes) -> None:
-        self._bypassOpen = bool(_low(data, _BUF_IO_BYPASS))
-        # The two fan outputs carry the drive level, not an on/off state.
-        self._ioExtractFan = _word(data, _BUF_IO_EXTRACT_FAN)
-        self._ioSupplyFan = _word(data, _BUF_IO_SUPPLY_FAN)
-        self._ioError = bool(_low(data, _BUF_IO_ERROR))
-        self._ioHeater = bool(_low(data, _BUF_IO_HEATER))
-        self._ioExtraHeater = bool(_low(data, _BUF_IO_EXTRA_HEATER))
-
-    def _parse_settings(self, data: bytes) -> None:
-        self._supplyHeatingAdjustMode = _low(data, _BUF_SUPPLY_HEATING_MODE)
-        self._individualExtractFanSpeed = _low(data, _BUF_INDIVIDUAL_EXTR_FAN)
-        self._individualSupplyFanSpeed = _low(data, _BUF_INDIVIDUAL_SUPP_FAN)
-        self._extraAirTempTarget = _kelvin_word_to_celsius(data, _BUF_EXTRA_AIR_TEMP)
-        self._extraExtractFanSpeed = _low(data, _BUF_EXTRA_EXTR_FAN)
-        self._extraSupplyFanSpeed = _low(data, _BUF_EXTRA_SUPP_FAN)
-        self._extraModeDuration = _minutes_to_time(_word(data, _BUF_EXTRA_TIME))
-        self._individualAirTempTarget = _kelvin_word_to_celsius(
-            data, _BUF_INDIVIDUAL_AIR_TEMP
-        )
-        self._rhControlAway = bool(_low(data, _BUF_RH_CTRL_AWAY))
-        self._co2ControlAway = bool(_low(data, _BUF_CO2_CTRL_AWAY))
-        self._awayAirTempTarget = _kelvin_word_to_celsius(data, _BUF_AWAY_AIR_TEMP)
-        self._filterReminderEnabled = not bool(_low(data, _BUF_FILTER_REMINDER_DIS))
-        self._rhControlHome = bool(_low(data, _BUF_RH_CTRL_HOME))
-        self._co2ControlHome = bool(_low(data, _BUF_CO2_CTRL_HOME))
-        self._homeAirTempTarget = _kelvin_word_to_celsius(data, _BUF_HOME_AIR_TEMP)
-        self._rhControlBoost = bool(_low(data, _BUF_BOOST_RH_CTRL))
-        self._co2ControlBoost = bool(_low(data, _BUF_BOOST_CO2_CTRL))
-        self._boostAirTempTarget = _kelvin_word_to_celsius(data, _BUF_BOOST_AIR_TEMP)
-        self._coolHeatRecovery = not bool(_low(data, _BUF_COOLRECOVERY_DISABLED))
-        self._heatExchanger = _low(data, _BUF_CELL_TYPE)
-        self._maxCO2 = _word(data, _BUF_MAX_CO2)
-        self._maxRH = _low(data, _BUF_MAX_RH)
-        self._steplessBypass = bool(_low(data, _BUF_PARTIAL_BYPASS))
-        self._bypassSetting = not bool(_low(data, _BUF_BYPASS_LOCKED))
-        self._intensivDuration = _minutes_to_time(_word(data, _BUF_BOOST_DURATION))
-        self._individualModeDuration = _minutes_to_time(
-            _word(data, _BUF_INDIVIDUAL_DURATION)
-        )
-        self._filterInterval = _word(data, _BUF_FILTER_INTERVAL)
-        day = _low(data, _BUF_FILTER_CHANGED_DAY)
-        month = _low(data, _BUF_FILTER_CHANGED_MONTH)
-        year = _low(data, _BUF_FILTER_CHANGED_YEAR)
-        # A unit whose filter date was never set reports day/month 0
-        self._filterChanged = _date_or_none(day, month, year)
-        self._filterDue = (
-            self._filterChanged + datetime.timedelta(days=int(self._filterInterval))
-            if self._filterChanged
-            else None
-        )
-        self._atHomeFanSpeed = _low(data, _BUF_HOME_SPEED)
-        self._awayFanSpeed = _low(data, _BUF_AWAY_SPEED)
-        self._intensivFanSpeed = _low(data, _BUF_BOOST_SPEED)
-        self._extractFanBalance = _low(data, _BUF_EXTR_FAN_BALANCE)
-        self._supplyFanBalance = _low(data, _BUF_SUPP_FAN_BALANCE)
-        self._extraEnabled = bool(_low(data, _BUF_EXTRA_ENABLED))
-        self._filterReminderAutoTime = _word(data, _BUF_FILTER_REMINDER_AUTO_TIME)
-        self._maxFanSpeedExtract = _low(data, _BUF_MAX_FANSPEED_EXTRACT)
-        self._maxFanSpeedSupply = _low(data, _BUF_MAX_FANSPEED_SUPPLY)
-        self._mlvSupplyLowerLimit = _kelvin_word_to_celsius(
-            data, _BUF_MLV_SUPPLY_LOWER_LIMIT
-        )
-        self._supplyAirDefrostTemp = _kelvin_word_to_celsius(
-            data, _BUF_SUPPLY_AIR_DEFROST_TEMP
-        )
-        self._mlvSummerSetpoint = _kelvin_word_to_celsius(
-            data, _BUF_MLV_SUMMER_SETPOINT
-        )
-        self._mlvWinterSetpoint = _kelvin_word_to_celsius(
-            data, _BUF_MLV_WINTER_SETPOINT
-        )
-        self._rhLevelMode = _low(data, _BUF_RH_LEVEL_MODE)
-        self._postHeaterWinterSetpoint = _kelvin_word_to_celsius(
-            data, _BUF_POST_HEATER_WINTER_SETPOINT
-        )
-
-    def _parse_constant_flow(self, data: bytes) -> None:
-        self._cfSupported = (
-            _word(data, _BUF_CONSTANT_FLOW) == _CONSTANT_FLOW_RANGE_WORDS
-            and len(data) // 2 >= _BUF_CONSTANT_FLOW + _CONSTANT_FLOW_RANGE_WORDS
-            and self._firmwareVersion is not None
-            and self._firmwareVersion >= _CF_MIN_FIRMWARE
-        )
-        if not self._cfSupported:
-            # Nothing of an earlier reply may outlive the range it came from
-            self._cfFanSpeedUnit = None
-            self._cfBaseAirflow = {}
-            self._measuredSupply = None
-            self._measuredExtract = None
-            self._cfLimiterActive = None
-            self._cfSupplyFanLoad = None
-            self._cfExtractFanLoad = None
-            return
-        self._cfFanSpeedUnit = _word(data, _BUF_CF_FAN_SPEED_UNIT)
-        self._cfBaseAirflow = {
-            "away_supply": _word(data, _BUF_CF_AWAY_SUPPLY_AIRFLOW),
-            "away_extract": _word(data, _BUF_CF_AWAY_EXTRACT_AIRFLOW),
-            "home_supply": _word(data, _BUF_CF_HOME_SUPPLY_AIRFLOW),
-            "home_extract": _word(data, _BUF_CF_HOME_EXTRACT_AIRFLOW),
-            "boost_supply": _word(data, _BUF_CF_BOOST_SUPPLY_AIRFLOW),
-            "boost_extract": _word(data, _BUF_CF_BOOST_EXTRACT_AIRFLOW),
-        }
-        self._measuredSupply = _word(data, _BUF_MEASURED_SUPPLY)
-        self._measuredExtract = _word(data, _BUF_MEASURED_EXTRACT)
-        self._cfLimiterActive = bool(_low(data, _BUF_CF_LIMITER_ACTIVE))
-        self._cfSupplyFanLoad = _word(data, _BUF_CF_SUPPLY_FANLOAD)
-        self._cfExtractFanLoad = _word(data, _BUF_CF_EXTRACT_FANLOAD)
-
-    def _parse_extended(self, data: bytes) -> None:
-        base = _find_extended_start(data)
-        self._extendedSupported = base is not None
-        if base is None:
-            LOGGER.debug("extended range not present in reply")
-            return
-        self._condensationPrevention = _word(data, base + _EXT_CONDENSATION_PREVENTION)
-        self._supplyAirflow = _word(data, base + _EXT_SUPPLY_AIRFLOW)
-        self._extractAirflow = _word(data, base + _EXT_EXTRACT_AIRFLOW)
-        self._torConnected = bool(_low(data, base + _EXT_TOR_CONNECTED))
-        self._cfFanSpeed = _word(data, base + _EXT_CF_FAN_SPEED)
-        self._timedFunctionEnabled = bool(_low(data, base + _EXT_TIMED_ENABLED))
-        self._timedFunctionStart = _date_or_none(
-            _low(data, base + _EXT_TIMED_START_DAY),
-            _low(data, base + _EXT_TIMED_START_MONTH),
-            _low(data, base + _EXT_TIMED_START_YEAR),
-        )
-        self._timedFunctionEnd = _date_or_none(
-            _low(data, base + _EXT_TIMED_END_DAY),
-            _low(data, base + _EXT_TIMED_END_MONTH),
-            _low(data, base + _EXT_TIMED_END_YEAR),
-        )
-        self._timedFunctionMode = _low(data, base + _EXT_TIMED_MODE)
-        self._timedFunctionReturnMode = _low(data, base + _EXT_TIMED_RETURN_MODE)
-        self._constantFanMax = _word(data, base + _EXT_CONSTANT_FAN_MAX)
-        self._constantFanMin = _word(data, base + _EXT_CONSTANT_FAN_MIN)
-        self._constantFanBalance = _word(data, base + _EXT_CONSTANT_FAN_BALANCE)
-        self._constantAirflowAlert = bool(
-            _low(data, base + _EXT_CONSTANT_AIRFLOW_ALERT)
-        )
 
     # ---------------------------------------------------------------------------
     # Write — mode and power
@@ -800,24 +852,27 @@ class EasyControls3Instance:
                 (_REG_STATE, 1), (_REG_BOOST_TIMER, 0), (_REG_INDIVIDUAL_TIMER, 0)
             )
         elif wantedKWLState is KWLState.Intensive:
-            if self._intensivDuration is None:
+            if self._state.intensive_duration is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="intensive_duration_unknown",
                 )
-            duration = self._intensivDuration.hour * 60 + self._intensivDuration.minute
+            duration = (
+                self._state.intensive_duration.hour * 60
+                + self._state.intensive_duration.minute
+            )
             cmd = self._build_write_command(
                 (_REG_BOOST_TIMER, duration), (_REG_INDIVIDUAL_TIMER, 0)
             )
         else:  # KWLState.Individual, the one remaining mode
-            if self._individualModeDuration is None:
+            if self._state.individual_mode_duration is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
                     translation_key="individual_duration_unknown",
                 )
             duration = (
-                self._individualModeDuration.hour * 60
-                + self._individualModeDuration.minute
+                self._state.individual_mode_duration.hour * 60
+                + self._state.individual_mode_duration.minute
             )
             cmd = self._build_write_command(
                 (_REG_BOOST_TIMER, 0), (_REG_INDIVIDUAL_TIMER, duration)
@@ -1051,13 +1106,13 @@ class EasyControls3Instance:
     # ---------------------------------------------------------------------------
 
     def rhSensor(self, index: int) -> int | None:
-        return self._rhSensors[index]
+        return self._state.rh_sensors[index]
 
     def co2Sensor(self, index: int) -> int | None:
-        return self._co2Sensors[index]
+        return self._state.co2_sensors[index]
 
     def vocSensor(self, index: int) -> int | None:
-        return self._vocSensors[index]
+        return self._state.voc_sensors[index]
 
     # ---------------------------------------------------------------------------
     # Properties
@@ -1069,441 +1124,439 @@ class EasyControls3Instance:
 
     @property
     def deviceModel(self) -> str | None:
-        return self._deviceModel
+        return self._state.device_model
 
     @property
     def firmwareVersion(self) -> str | None:
-        if self._firmwareVersion is None:
-            return None
-        return ".".join(str(part) for part in self._firmwareVersion)
+        return self._state.sw_version
 
     @property
     def cfSupported(self) -> bool:
-        return self._cfSupported
+        return self._state.cf_supported
 
     @property
     def extendedSupported(self) -> bool:
-        return self._extendedSupported
+        return self._state.extended_supported
 
     @property
     def deviceType(self) -> str | None:
-        return self._deviceType
+        return self._state.device_type
 
     @property
     def serialNR(self) -> int | None:
-        return self._SerialNR
+        return self._state.serial_nr
 
     @property
     def instanceState(self) -> KWLState | None:
-        return self._instanceState
+        return self._state.kwl_state
 
     @property
     def CurrentFanSpeed(self) -> int | None:
-        return self._CurrentFanSpeed
+        return self._state.current_fan_speed
 
     @property
     def AtHomeFanSpeed(self) -> int | None:
-        return self._atHomeFanSpeed
+        return self._state.at_home_fan_speed
 
     @property
     def AwayFanSpeed(self) -> int | None:
-        return self._awayFanSpeed
+        return self._state.away_fan_speed
 
     @property
     def IntensivFanSpeed(self) -> int | None:
-        return self._intensivFanSpeed
+        return self._state.intensive_fan_speed
 
     @property
     def IntensivDuration(self) -> datetime.time | None:
-        return self._intensivDuration
+        return self._state.intensive_duration
 
     @property
     def OutsideTemperature(self) -> float | None:
-        return self._OutsideTemperature
+        return self._state.outside_temperature
 
     @property
     def SupplyTemperature(self) -> float | None:
-        return self._SupplyTemperature
+        return self._state.supply_temperature
 
     @property
     def IndoorTemperature(self) -> float | None:
-        return self._IndoorTemperature
+        return self._state.indoor_temperature
 
     @property
     def ExhaustTemperature(self) -> float | None:
-        return self._ExhaustTemperature
+        return self._state.exhaust_temperature
 
     @property
     def AirRH(self) -> int | None:
-        return self._AirRH
+        return self._state.air_rh
 
     @property
     def filterInterval(self) -> int | None:
-        return self._filterInterval
+        return self._state.filter_interval
 
     @property
     def filterChanged(self) -> datetime.date | None:
-        return self._filterChanged
+        return self._state.filter_changed
 
     @property
     def filterDue(self) -> datetime.date | None:
-        return self._filterDue
+        return self._state.filter_due
 
     @property
     def IsOn(self) -> bool | None:
-        return self._isOn
+        return self._state.is_on
 
     @property
     def ExtractFanRPM(self) -> int | None:
-        return self._extractFanRPM
+        return self._state.extract_fan_rpm
 
     @property
     def SupplyFanRPM(self) -> int | None:
-        return self._supplyFanRPM
+        return self._state.supply_fan_rpm
 
     @property
     def CellState(self) -> CellState | None:
-        return self._cellState
+        return self._state.cell_state
 
     @property
     def Defrosting(self) -> bool | None:
-        return self._defrosting
+        return self._state.defrosting
 
     @property
     def WeeklyTimerEnabled(self) -> bool | None:
-        return self._weeklyTimerEnabled
+        return self._state.weekly_timer_enabled
 
     @property
     def EmergencyStopActivated(self) -> bool | None:
-        return self._emergencyStopActivated
+        return self._state.emergency_stop_activated
 
     @property
     def BypassOpen(self) -> bool | None:
-        return self._bypassOpen
+        return self._state.bypass_open
 
     @property
     def TotalUptimeYears(self) -> int | None:
-        return self._totalUptimeYears
+        return self._state.total_uptime_years
 
     @property
     def TotalUptimeHours(self) -> int | None:
-        return self._totalUptimeHours
+        return self._state.total_uptime_hours
 
     @property
     def CurrentUptimeHours(self) -> int | None:
-        return self._currentUptimeHours
+        return self._state.current_uptime_hours
 
     @property
     def FilterRemainingDays(self) -> int | None:
-        return self._filterRemainingDays
+        return self._state.filter_remaining_days
 
     @property
     def HomeAirTempTarget(self) -> float | None:
-        return self._homeAirTempTarget
+        return self._state.home_air_temp_target
 
     @property
     def AwayAirTempTarget(self) -> float | None:
-        return self._awayAirTempTarget
+        return self._state.away_air_temp_target
 
     @property
     def BoostAirTempTarget(self) -> float | None:
-        return self._boostAirTempTarget
+        return self._state.boost_air_temp_target
 
     @property
     def ExtraAirTempTarget(self) -> float | None:
-        return self._extraAirTempTarget
+        return self._state.extra_air_temp_target
 
     @property
     def IndividualAirTempTarget(self) -> float | None:
-        return self._individualAirTempTarget
+        return self._state.individual_air_temp_target
 
     @property
     def ExtraTimerRemaining(self) -> int | None:
-        return self._extraTimerRemaining
+        return self._state.extra_timer_remaining
 
     @property
     def IndividualExtractFanSpeed(self) -> int | None:
-        return self._individualExtractFanSpeed
+        return self._state.individual_extract_fan_speed
 
     @property
     def IndividualSupplyFanSpeed(self) -> int | None:
-        return self._individualSupplyFanSpeed
+        return self._state.individual_supply_fan_speed
 
     @property
     def ExtraExtractFanSpeed(self) -> int | None:
-        return self._extraExtractFanSpeed
+        return self._state.extra_extract_fan_speed
 
     @property
     def ExtraSupplyFanSpeed(self) -> int | None:
-        return self._extraSupplyFanSpeed
+        return self._state.extra_supply_fan_speed
 
     @property
     def ExtraModeDuration(self) -> datetime.time | None:
-        return self._extraModeDuration
+        return self._state.extra_mode_duration
 
     @property
     def IndividualModeDuration(self) -> datetime.time | None:
-        return self._individualModeDuration
+        return self._state.individual_mode_duration
 
     @property
     def BoostTimerRemaining(self) -> int | None:
-        return self._boostTimerRemaining
+        return self._state.boost_timer_remaining
 
     @property
     def IndividualTimerRemaining(self) -> int | None:
-        return self._individualTimerRemaining
+        return self._state.individual_timer_remaining
 
     @property
     def RhControlHome(self) -> bool | None:
-        return self._rhControlHome
+        return self._state.rh_control_home
 
     @property
     def Co2ControlHome(self) -> bool | None:
-        return self._co2ControlHome
+        return self._state.co2_control_home
 
     @property
     def RhControlAway(self) -> bool | None:
-        return self._rhControlAway
+        return self._state.rh_control_away
 
     @property
     def Co2ControlAway(self) -> bool | None:
-        return self._co2ControlAway
+        return self._state.co2_control_away
 
     @property
     def RhControlBoost(self) -> bool | None:
-        return self._rhControlBoost
+        return self._state.rh_control_boost
 
     @property
     def Co2ControlBoost(self) -> bool | None:
-        return self._co2ControlBoost
+        return self._state.co2_control_boost
 
     @property
     def FilterReminderEnabled(self) -> bool | None:
-        return self._filterReminderEnabled
+        return self._state.filter_reminder_enabled
 
     @property
     def supplyHeatingAdjustMode(self) -> int | None:
-        return self._supplyHeatingAdjustMode
+        return self._state.supply_heating_adjust_mode
 
     @property
     def maxRH(self) -> int | None:
-        return self._maxRH
+        return self._state.max_rh
 
     @property
     def maxCO2(self) -> int | None:
-        return self._maxCO2
+        return self._state.max_co2
 
     @property
     def BypassSetting(self) -> bool | None:
-        return self._bypassSetting
+        return self._state.bypass_setting
 
     @property
     def SteplessBypass(self) -> bool | None:
-        return self._steplessBypass
+        return self._state.stepless_bypass
 
     @property
     def CoolHeatRecovery(self) -> bool | None:
-        return self._coolHeatRecovery
+        return self._state.cool_heat_recovery
 
     @property
     def heatExchanger(self) -> int | None:
-        return self._heatExchanger
+        return self._state.heat_exchanger
 
     @property
     def rhSensorCount(self) -> int:
-        return sum(1 for v in self._rhSensors if v is not None)
+        return self._state.rh_sensor_count
 
     @property
     def co2SensorCount(self) -> int:
-        return sum(1 for v in self._co2Sensors if v is not None)
+        return self._state.co2_sensor_count
 
     @property
     def vocSensorCount(self) -> int:
-        return sum(1 for v in self._vocSensors if v is not None)
+        return self._state.voc_sensor_count
 
     @property
     def rhLevel(self) -> int | None:
-        return self._rhLevel
+        return self._state.rh_level
 
     @property
     def co2Level(self) -> int | None:
-        return self._co2Level
+        return self._state.co2_level
 
     @property
     def co2Value(self) -> int | None:
-        return self._co2Value
+        return self._state.co2_value
 
     @property
     def multisensorTemp(self) -> float | None:
-        return self._multisensorTemp
+        return self._state.multisensor_temp
 
     @property
     def multisensorRH(self) -> int | None:
-        return self._multisensorRH
+        return self._state.multisensor_rh
 
     @property
     def LimpMode(self) -> bool | None:
-        return self._limpMode
+        return self._state.limp_mode
 
     @property
     def DeviceEnabled(self) -> bool | None:
-        return self._deviceEnabled
+        return self._state.device_enabled
 
     @property
     def MlvState(self) -> int | None:
-        return self._mlvState
+        return self._state.mlv_state
 
     @property
     def CloudStatus(self) -> int | None:
-        return self._cloudStatus
+        return self._state.cloud_status
 
     @property
     def IoExtractFan(self) -> int | None:
-        return self._ioExtractFan
+        return self._state.io_extract_fan
 
     @property
     def IoSupplyFan(self) -> int | None:
-        return self._ioSupplyFan
+        return self._state.io_supply_fan
 
     @property
     def IoError(self) -> bool | None:
-        return self._ioError
+        return self._state.io_error
 
     @property
     def IoHeater(self) -> bool | None:
-        return self._ioHeater
+        return self._state.io_heater
 
     @property
     def IoExtraHeater(self) -> bool | None:
-        return self._ioExtraHeater
+        return self._state.io_extra_heater
 
     @property
     def extractFanBalance(self) -> int | None:
-        return self._extractFanBalance
+        return self._state.extract_fan_balance
 
     @property
     def supplyFanBalance(self) -> int | None:
-        return self._supplyFanBalance
+        return self._state.supply_fan_balance
 
     @property
     def ExtraEnabled(self) -> bool | None:
-        return self._extraEnabled
+        return self._state.extra_enabled
 
     @property
     def filterReminderAutoTime(self) -> int | None:
-        return self._filterReminderAutoTime
+        return self._state.filter_reminder_auto_time
 
     @property
     def maxFanSpeedExtract(self) -> int | None:
-        return self._maxFanSpeedExtract
+        return self._state.max_fan_speed_extract
 
     @property
     def maxFanSpeedSupply(self) -> int | None:
-        return self._maxFanSpeedSupply
+        return self._state.max_fan_speed_supply
 
     @property
     def mlvSupplyLowerLimit(self) -> float | None:
-        return self._mlvSupplyLowerLimit
+        return self._state.mlv_supply_lower_limit
 
     @property
     def supplyAirDefrostTemp(self) -> float | None:
-        return self._supplyAirDefrostTemp
+        return self._state.supply_air_defrost_temp
 
     @property
     def mlvSummerSetpoint(self) -> float | None:
-        return self._mlvSummerSetpoint
+        return self._state.mlv_summer_setpoint
 
     @property
     def mlvWinterSetpoint(self) -> float | None:
-        return self._mlvWinterSetpoint
+        return self._state.mlv_winter_setpoint
 
     @property
     def rhLevelMode(self) -> int | None:
-        return self._rhLevelMode
+        return self._state.rh_level_mode
 
     @property
     def postHeaterWinterSetpoint(self) -> float | None:
-        return self._postHeaterWinterSetpoint
+        return self._state.post_heater_winter_setpoint
 
     @property
     def cfFanSpeedUnit(self) -> int | None:
-        return self._cfFanSpeedUnit
+        return self._state.cf_fan_speed_unit
 
     def cfBaseAirflow(self, key: str) -> int | None:
-        return self._cfBaseAirflow.get(key)
+        return self._state.cf_base_airflow.get(key)
 
     @property
     def MeasuredSupply(self) -> int | None:
-        return self._measuredSupply
+        return self._state.measured_supply
 
     @property
     def MeasuredExtract(self) -> int | None:
-        return self._measuredExtract
+        return self._state.measured_extract
 
     @property
     def CfLimiterActive(self) -> bool | None:
-        return self._cfLimiterActive
+        return self._state.cf_limiter_active
 
     @property
     def cfSupplyFanLoad(self) -> int | None:
-        return self._cfSupplyFanLoad
+        return self._state.cf_supply_fan_load
 
     @property
     def cfExtractFanLoad(self) -> int | None:
-        return self._cfExtractFanLoad
+        return self._state.cf_extract_fan_load
 
     @property
     def condensationPrevention(self) -> int | None:
-        return self._condensationPrevention
+        return self._state.condensation_prevention
 
     @property
     def SupplyAirflow(self) -> int | None:
-        return self._supplyAirflow
+        return self._state.supply_airflow
 
     @property
     def ExtractAirflow(self) -> int | None:
-        return self._extractAirflow
+        return self._state.extract_airflow
 
     @property
     def TorConnected(self) -> bool | None:
-        return self._torConnected
+        return self._state.tor_connected
 
     @property
     def cfFanSpeed(self) -> int | None:
-        return self._cfFanSpeed
+        return self._state.cf_fan_speed
 
     @property
     def TimedFunctionEnabled(self) -> bool | None:
-        return self._timedFunctionEnabled
+        return self._state.timed_function_enabled
 
     @property
     def TimedFunctionStart(self) -> datetime.date | None:
-        return self._timedFunctionStart
+        return self._state.timed_function_start
 
     @property
     def TimedFunctionEnd(self) -> datetime.date | None:
-        return self._timedFunctionEnd
+        return self._state.timed_function_end
 
     @property
     def timedFunctionMode(self) -> int | None:
-        return self._timedFunctionMode
+        return self._state.timed_function_mode
 
     @property
     def timedFunctionReturnMode(self) -> int | None:
-        return self._timedFunctionReturnMode
+        return self._state.timed_function_return_mode
 
     @property
     def constantFanMax(self) -> int | None:
-        return self._constantFanMax
+        return self._state.constant_fan_max
 
     @property
     def constantFanMin(self) -> int | None:
-        return self._constantFanMin
+        return self._state.constant_fan_min
 
     @property
     def constantFanBalance(self) -> int | None:
-        return self._constantFanBalance
+        return self._state.constant_fan_balance
 
     @property
     def ConstantAirflowAlert(self) -> bool | None:
-        return self._constantAirflowAlert
+        return self._state.constant_airflow_alert

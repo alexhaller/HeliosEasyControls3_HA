@@ -15,6 +15,7 @@ from .conftest import (
     blank_device,
     mock_coordinator,
     mock_device,
+    set_state,
     setup_platform,
 )
 
@@ -110,7 +111,7 @@ async def test_dates_are_unavailable_without_the_extended_block(key: str) -> Non
     entity = entities[key]
 
     assert entity.available is False
-    device._extendedSupported = True
+    set_state(device, extended_supported=True)
     assert entity.available is True
     coordinator.last_update_success = False
     assert entity.available is False

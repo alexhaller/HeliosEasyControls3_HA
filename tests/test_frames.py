@@ -17,7 +17,7 @@ from custom_components.helios_easycontrols3.EasyControls3Instance import (
 )
 from custom_components.helios_easycontrols3.KWLStates import KWLState
 
-from .conftest import HOST
+from .conftest import HOST, set_state
 from .test_device import MARKERS, _frame, _parsed
 
 Setter = Callable[[EasyControls3Instance], Awaitable[None]]
@@ -45,8 +45,11 @@ def _write_frame(*items: tuple[int, int]) -> bytes:
 
 async def _sent(setter: Setter) -> bytes:
     device = _parsed(_frame())
-    device._intensivDuration = datetime.time(0, 30)
-    device._individualModeDuration = datetime.time(0, 15)
+    set_state(
+        device,
+        intensive_duration=datetime.time(0, 30),
+        individual_mode_duration=datetime.time(0, 15),
+    )
     device._exchangeData = AsyncMock(return_value=_WRITE_OK)
     await setter(device)
     device._exchangeData.assert_awaited_once()

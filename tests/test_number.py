@@ -21,6 +21,7 @@ from .conftest import (
     blank_device,
     mock_coordinator,
     mock_device,
+    set_state,
     setup_platform,
 )
 from .test_device import MARKERS, _frame, _parsed
@@ -125,7 +126,7 @@ async def test_constant_flow_numbers_only_with_constant_flow() -> None:
     _, entities = await setup_platform(number, device)
     assert set(entities) == set(DESCRIPTIONS)
 
-    device._cfSupported = True
+    set_state(device, cf_supported=True)
     _, entities = await setup_platform(number, device)
     assert set(entities) == set(DESCRIPTIONS) | CONSTANT_FLOW_KEYS
 
@@ -172,7 +173,7 @@ async def test_all_constant_flow_numbers_follow_unit_changes() -> None:
         assert all(entity.native_min_value == 0 for entity in entities)
         assert all(entity.native_max_value == 300 for entity in entities)
 
-    coordinator.data._cfFanSpeedUnit = None
+    set_state(coordinator.data, cf_fan_speed_unit=None)
     assert all(entity.native_unit_of_measurement is None for entity in entities)
 
     for data in (_frame((1, 0, 9)), _frame(markers={**MARKERS, 281: 17})):

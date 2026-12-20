@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from dataclasses import replace
 from types import ModuleType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -23,15 +24,27 @@ def mock_unit() -> Generator[None]:
     """Answer every poll as a unit with a fixed serial, without any network."""
 
     async def read(self: EasyControls3Instance) -> None:
-        self._SerialNR = SERIAL
-        self._deviceModel = "KWL 360 W ET"
-        self._deviceType = "KWL"
+        set_state(
+            self, serial_nr=SERIAL, device_model="KWL 360 W ET", device_type="KWL"
+        )
 
     with (
         patch.object(EasyControls3Instance, "readCurrentData", read),
         patch.object(EasyControls3Instance, "test_connection", return_value=True),
     ):
         yield
+
+
+def set_state(device: EasyControls3Instance, **changes: Any) -> None:
+    """Swap in a copy of the device's state with the given fields changed."""
+    device._state = replace(device.state, **changes)
+
+
+def set_slot(device: EasyControls3Instance, field: str, index: int, value: Any) -> None:
+    """Change one slot of a sensor tuple of the device's state."""
+    slots = list(getattr(device.state, field))
+    slots[index] = value
+    set_state(device, **{field: tuple(slots)})
 
 
 def mock_device() -> MagicMock:
@@ -44,7 +57,7 @@ def mock_device() -> MagicMock:
 def blank_device() -> EasyControls3Instance:
     """A real device before its first reply: no optional hardware, no constant flow."""
     device = EasyControls3Instance(HOST)
-    device._SerialNR = SERIAL
+    set_state(device, serial_nr=SERIAL)
     return device
 
 

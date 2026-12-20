@@ -13,6 +13,7 @@ from custom_components.helios_easycontrols3.fan import (
 )
 from custom_components.helios_easycontrols3.KWLStates import KWLState
 
+from .conftest import set_state
 from .test_device import _frame, _parsed
 
 
@@ -21,9 +22,7 @@ async def _fan(
 ) -> tuple[EasyControls3Coordinator, VentilationFan]:
     coordinator = MagicMock(spec=EasyControls3Coordinator)
     device = _parsed(_frame())
-    device._instanceState = state
-    device._isOn = on
-    device._CurrentFanSpeed = speed
+    set_state(device, kwl_state=state, is_on=on, current_fan_speed=speed)
     device.turnOffOn = AsyncMock()
     device.switchMode = AsyncMock()
     device.setFanSpeed = AsyncMock()

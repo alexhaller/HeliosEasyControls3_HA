@@ -15,6 +15,8 @@ from .conftest import (
     blank_device,
     mock_coordinator,
     mock_device,
+    set_slot,
+    set_state,
     setup_platform,
 )
 
@@ -64,11 +66,11 @@ PROPERTIES = {
     "cfExtractFanLoad": "cfExtractFanLoad",
 }
 
-# Sensor list attribute of the device -> key prefix and number of slots
+# Sensor tuple of the device state -> key prefix and number of slots
 INDEXED = {
-    "_rhSensors": ("rhSensor", 6),
-    "_co2Sensors": ("co2Sensor", 6),
-    "_vocSensors": ("vocSensor", 4),
+    "rh_sensors": ("rhSensor", 6),
+    "co2_sensors": ("co2Sensor", 6),
+    "voc_sensors": ("vocSensor", 4),
 }
 INDEXED_KEYS = {
     f"{prefix}_{index}" for prefix, count in INDEXED.values() for index in range(count)
@@ -168,17 +170,17 @@ async def test_without_optional_hardware() -> None:
 @pytest.mark.parametrize(
     ("attribute", "value", "added"),
     [
-        ("_multisensorTemp", 21.5, {"multisensorTemp"}),
-        ("_multisensorRH", 44, {"multisensorRH"}),
-        ("_co2Value", 600, {"co2Value"}),
-        ("_cfSupported", True, CONSTANT_FLOW_KEYS),
+        ("multisensor_temp", 21.5, {"multisensorTemp"}),
+        ("multisensor_rh", 44, {"multisensorRH"}),
+        ("co2_value", 600, {"co2Value"}),
+        ("cf_supported", True, CONSTANT_FLOW_KEYS),
     ],
 )
 async def test_optional_sensor_is_created_with_its_hardware(
     attribute: str, value: Any, added: set[str]
 ) -> None:
     device = blank_device()
-    setattr(device, attribute, value)
+    set_state(device, **{attribute: value})
 
     _, entities = await setup_platform(sensor, device)
 
@@ -196,7 +198,7 @@ async def test_optional_sensor_is_created_with_its_hardware(
 async def test_indexed_sensor_follows_its_slot(attribute: str, index: int) -> None:
     key = f"{INDEXED[attribute][0]}_{index}"
     device = blank_device()
-    getattr(device, attribute)[index] = 40 + index
+    set_slot(device, attribute, index, 40 + index)
 
     _, entities = await setup_platform(sensor, device)
 
@@ -206,21 +208,21 @@ async def test_indexed_sensor_follows_its_slot(attribute: str, index: int) -> No
     assert entity.native_value == 40 + index
     assert entity.available is True
     # A sensor that stops reporting goes unavailable instead of showing a stale value
-    getattr(device, attribute)[index] = None
+    set_slot(device, attribute, index, None)
     assert entity.native_value is None
     assert entity.available is False
 
 
 async def test_co2_value_unavailable_once_it_stops_reporting() -> None:
     device = blank_device()
-    device._co2Value = 600
+    set_state(device, co2_value=600)
     coordinator, entities = await setup_platform(sensor, device)
     entity = entities["co2Value"]
 
     assert entity.available is True
-    device._co2Value = None
+    set_state(device, co2_value=None)
     assert entity.available is False
-    device._co2Value = 600
+    set_state(device, co2_value=600)
     coordinator.last_update_success = False
     assert entity.available is False
 
@@ -244,7 +246,7 @@ async def test_extended_block_sensors_follow_the_extended_block() -> None:
     assert {key for key, entity in entities.items() if not entity.available} == (
         EXTENDED_KEYS
     )
-    device._extendedSupported = True
+    set_state(device, extended_supported=True)
     assert all(entity.available for entity in entities.values())
     coordinator.last_update_success = False
     assert not any(entity.available for entity in entities.values())
@@ -252,10 +254,10 @@ async def test_extended_block_sensors_follow_the_extended_block() -> None:
 
 async def test_constant_flow_sensors_unavailable_once_unsupported() -> None:
     device = blank_device()
-    device._cfSupported = True
+    set_state(device, cf_supported=True)
     _, entities = await setup_platform(sensor, device)
 
     assert all(entities[key].available for key in CONSTANT_FLOW_KEYS)
-    device._cfSupported = False
+    set_state(device, cf_supported=False)
     assert not any(entities[key].available for key in CONSTANT_FLOW_KEYS)
     assert entities["OutsideTemperature"].available is True

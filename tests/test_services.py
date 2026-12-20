@@ -19,7 +19,7 @@ from custom_components.helios_easycontrols3.EasyControls3Instance import (
 )
 from custom_components.helios_easycontrols3.KWLStates import KWLState
 
-from .conftest import HOST, SERIAL
+from .conftest import HOST, SERIAL, set_state
 
 
 @pytest.fixture
@@ -28,11 +28,14 @@ def polls() -> Generator[list[None]]:
     polls: list[None] = []
 
     async def read(self: EasyControls3Instance) -> None:
-        self._SerialNR = SERIAL
-        self._deviceModel = "KWL 360 W ET"
-        self._deviceType = "KWL"
-        # The timed function entities are only available with the extended block
-        self._extendedSupported = True
+        set_state(
+            self,
+            serial_nr=SERIAL,
+            device_model="KWL 360 W ET",
+            device_type="KWL",
+            # The timed function entities are only available with the extended block
+            extended_supported=True,
+        )
         polls.append(None)
 
     with patch.object(EasyControls3Instance, "readCurrentData", read):

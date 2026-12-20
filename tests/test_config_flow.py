@@ -16,7 +16,7 @@ from custom_components.helios_easycontrols3.EasyControls3Instance import (
     EasyControls3Instance,
 )
 
-from .conftest import HOST, SERIAL
+from .conftest import HOST, SERIAL, set_state
 
 NEW_HOST = "192.168.1.200"
 
@@ -25,7 +25,7 @@ def _unit(*, reachable: bool = True, serial: int = SERIAL):
     """Patch the connection test to answer as a unit with the given serial."""
 
     async def test_connection(self: EasyControls3Instance) -> bool:
-        self._SerialNR = serial
+        set_state(self, serial_nr=serial)
         return reachable
 
     return patch.object(EasyControls3Instance, "test_connection", test_connection)

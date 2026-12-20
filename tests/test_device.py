@@ -18,7 +18,7 @@ from custom_components.helios_easycontrols3.EasyControls3Instance import (
 )
 from custom_components.helios_easycontrols3.KWLStates import KWLState
 
-from .conftest import HOST
+from .conftest import HOST, set_state
 
 # Range length markers of the reply layout, as buffer offset -> word count
 MARKERS = {
@@ -122,6 +122,36 @@ def test_short_reply_keeps_the_last_parsed_state() -> None:
     assert device.cfSupported
 
 
+def test_failed_parse_leaves_the_state_untouched() -> None:
+    """The state is swapped as a whole, so there is no half-updated instance."""
+    device = _parsed(_frame())
+    before = device.state
+    with pytest.raises(InvalidReply):
+        device._parseData(_frame((1, 1, 0))[:100])
+    assert device.state is before
+
+
+def test_every_reply_builds_a_new_state() -> None:
+    device = _parsed(_frame())
+    before = device.state
+    device._parseData(_frame((1, 1, 0)))
+    assert device.state is not before
+    assert before.sw_version == "1.0.29"
+    assert device.state.sw_version == "1.1.0"
+
+
+def test_extended_values_do_not_outlive_their_block() -> None:
+    data = bytearray(_frame())
+    data[(666 + 21) * 2 + 1] = 1  # timed function enabled
+    device = _parsed(bytes(data))
+    assert device.state.timed_function_enabled is True
+
+    device._parseData(_frame(markers={**MARKERS, 497: 170}))
+
+    assert device.state.extended_supported is False
+    assert device.state.timed_function_enabled is None
+
+
 @pytest.mark.parametrize("words", [282, 290, 296])
 def test_reply_ending_inside_the_constant_flow_range(words: int) -> None:
     device = _parsed(_frame()[: words * 2])
@@ -179,7 +209,7 @@ def test_device_type_beyond_the_table(code: int, expected: str) -> None:
 
 async def test_individual_mode_uses_configured_duration() -> None:
     device = _parsed(_frame())
-    device._individualModeDuration = datetime.time(0, 15)
+    set_state(device, individual_mode_duration=datetime.time(0, 15))
     device._exchangeData = AsyncMock(return_value=_WRITE_OK)
 
     await device.switchMode(KWLState.Individual)
@@ -201,8 +231,11 @@ async def test_every_mode_has_its_own_switch_command(
     mode: KWLState, items: tuple[tuple[int, int], ...]
 ) -> None:
     device = _parsed(_frame())
-    device._intensivDuration = datetime.time(0, 30)
-    device._individualModeDuration = datetime.time(0, 15)
+    set_state(
+        device,
+        intensive_duration=datetime.time(0, 30),
+        individual_mode_duration=datetime.time(0, 15),
+    )
     device._exchangeData = AsyncMock(return_value=_WRITE_OK)
 
     await device.switchMode(mode)

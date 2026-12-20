@@ -13,6 +13,7 @@ from .conftest import (
     blank_device,
     mock_coordinator,
     mock_device,
+    set_state,
     setup_platform,
 )
 
@@ -122,7 +123,7 @@ async def test_timed_function_mode_is_unavailable_without_the_extended_block() -
     assert all(
         other.available for key, other in entities.items() if key != "timedFunctionMode"
     )
-    device._extendedSupported = True
+    set_state(device, extended_supported=True)
     assert entity.available is True
     coordinator.last_update_success = False
     assert entity.available is False

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 from enum import Enum
 from typing import Any
@@ -11,7 +12,7 @@ from homeassistant.core import HomeAssistant
 
 from . import EasyControls3ConfigEntry
 
-TO_REDACT = {"host", "SerialNR", "url"}
+TO_REDACT = {"host", "serial_nr", "url"}
 
 
 def _plain(value: Any) -> Any:
@@ -44,9 +45,8 @@ async def async_get_config_entry_diagnostics(
             "entry": {"data": dict(entry.data)},
             "last_update_success": coordinator.last_update_success,
             "device": {
-                key.lstrip("_"): _plain(value)
-                for key, value in vars(device).items()
-                if key != "_lock"
+                "url": device.url,
+                **_plain(dataclasses.asdict(device.state)),
             },
         },
         TO_REDACT,

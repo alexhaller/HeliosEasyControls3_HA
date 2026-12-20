@@ -10,14 +10,14 @@ from custom_components.helios_easycontrols3.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .conftest import HOST
+from .conftest import HOST, set_state
 from .test_device import _frame, _parsed
 
 
 async def test_diagnostics_are_json_and_redacted() -> None:
     coordinator = MagicMock(spec=EasyControls3Coordinator)
     coordinator.data = _parsed(_frame())
-    coordinator.data._SerialNR = 2336231257
+    set_state(coordinator.data, serial_nr=2336231257)
     coordinator.last_update_success = True
     entry = MagicMock()
     entry.data = {"host": HOST}
@@ -28,6 +28,6 @@ async def test_diagnostics_are_json_and_redacted() -> None:
     text = json.dumps(diagnostics)
     assert HOST not in text
     assert "2336231257" not in text
-    assert diagnostics["device"]["firmwareVersion"] == [1, 0, 29]
-    assert diagnostics["device"]["cfSupported"] is True
+    assert diagnostics["device"]["firmware_version"] == [1, 0, 29]
+    assert diagnostics["device"]["cf_supported"] is True
     assert "lock" not in diagnostics["device"]

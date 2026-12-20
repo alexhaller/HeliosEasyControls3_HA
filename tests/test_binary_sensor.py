@@ -15,6 +15,7 @@ from .conftest import (
     blank_device,
     mock_coordinator,
     mock_device,
+    set_state,
     setup_platform,
 )
 
@@ -58,7 +59,7 @@ async def test_constant_flow_limiter_only_with_constant_flow() -> None:
     _, entities = await setup_platform(binary_sensor, device)
     assert set(entities) == set(DESCRIPTIONS) - {"cfLimiterActive"}
 
-    device._cfSupported = True
+    set_state(device, cf_supported=True)
     _, entities = await setup_platform(binary_sensor, device)
     assert set(entities) == set(DESCRIPTIONS)
 
@@ -66,24 +67,23 @@ async def test_constant_flow_limiter_only_with_constant_flow() -> None:
 @pytest.mark.parametrize(
     ("key", "attribute"),
     [
-        ("constantAirflowAlert", "_extendedSupported"),
-        ("torConnected", "_extendedSupported"),
-        ("cfLimiterActive", "_cfSupported"),
+        ("constantAirflowAlert", "extended_supported"),
+        ("torConnected", "extended_supported"),
+        ("cfLimiterActive", "cf_supported"),
     ],
 )
 async def test_optional_range_binary_sensor_follows_its_range(
     key: str, attribute: str
 ) -> None:
     device = blank_device()
-    device._cfSupported = True
-    device._extendedSupported = True
+    set_state(device, cf_supported=True, extended_supported=True)
     coordinator, entities = await setup_platform(binary_sensor, device)
     entity = entities[key]
 
     assert entity.available is True
-    setattr(device, attribute, False)
+    set_state(device, **{attribute: False})
     assert entity.available is False
     assert entities["Defrosting"].available is True
-    setattr(device, attribute, True)
+    set_state(device, **{attribute: True})
     coordinator.last_update_success = False
     assert entity.available is False
