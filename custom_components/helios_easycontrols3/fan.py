@@ -70,15 +70,23 @@ class VentilationFan(EasyControls3BaseEntity, FanEntity):
         preset_mode: str | None = None,
         **kwargs: Any,
     ) -> None:
-        if not self._device.IsOn:
-            await self._device.turnOffOn(requestTurnOff=False)
-        if preset_mode is not None:
-            await self._device.switchMode(KWLState[preset_mode])
-        if percentage:
-            await self._set_speed(
-                percentage, KWLState[preset_mode] if preset_mode else None
-            )
-        await self.coordinator.async_request_refresh()
+        # Checked before the first write: a rejected speed must not leave the
+        # unit switched on or in another mode.
+        speed_mode = (
+            self._speed_mode(KWLState[preset_mode] if preset_mode else None)
+            if percentage
+            else None
+        )
+        try:
+            if not self._device.IsOn:
+                await self._device.turnOffOn(requestTurnOff=False)
+            if preset_mode is not None:
+                await self._device.switchMode(KWLState[preset_mode])
+            if percentage and speed_mode is not None:
+                await self._device.setFanSpeed(percentage, speed_mode)
+        finally:
+            # Also after a failed write: the ones before it did change the unit
+            await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._device.turnOffOn(requestTurnOff=True)
@@ -95,8 +103,8 @@ class VentilationFan(EasyControls3BaseEntity, FanEntity):
         await self._set_speed(percentage, None)
         await self.coordinator.async_request_refresh()
 
-    async def _set_speed(self, percentage: int, mode: KWLState | None) -> None:
-        """Set the fan speed of the given mode, or of the active one."""
+    def _speed_mode(self, mode: KWLState | None) -> KWLState:
+        """Return the given mode, or the active one, if it has a single fan speed."""
         mode = mode or self._device.instanceState
         if mode is None or mode is KWLState.Individual:
             # Individual mode has separate supply and extract speeds
@@ -104,4 +112,8 @@ class VentilationFan(EasyControls3BaseEntity, FanEntity):
                 translation_domain=DOMAIN,
                 translation_key="individual_fan_speed",
             )
-        await self._device.setFanSpeed(percentage, mode)
+        return mode
+
+    async def _set_speed(self, percentage: int, mode: KWLState | None) -> None:
+        """Set the fan speed of the given mode, or of the active one."""
+        await self._device.setFanSpeed(percentage, self._speed_mode(mode))
