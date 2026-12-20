@@ -16,7 +16,7 @@ from .conftest import HOST, SERIAL
 @pytest.mark.usefixtures("mock_unit")
 @pytest.mark.parametrize(
     ("language", "name"),
-    [("en", "Outside Temperature")],
+    [("en", "Outside Temperature"), ("de", "Außenlufttemperatur")],
 )
 async def test_entity_name_is_resolved_in_the_configured_language(
     hass: HomeAssistant, language: str, name: str

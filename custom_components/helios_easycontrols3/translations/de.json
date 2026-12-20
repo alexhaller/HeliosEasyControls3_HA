@@ -1,0 +1,401 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Helios easyControls 3.0",
+        "description": "Gib die IP-Adresse oder den Hostnamen deines Helios-KWL-Geräts ein.",
+        "data": {
+          "host": "Host (IP-Adresse oder Hostname)"
+        }
+      },
+      "reconfigure": {
+        "title": "Helios easyControls 3.0 neu konfigurieren",
+        "description": "Gib die neue IP-Adresse oder den neuen Hostnamen deines Helios-KWL-Geräts ein. Es muss dasselbe Gerät sein.",
+        "data": {
+          "host": "Host (IP-Adresse oder Hostname)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zum Gerät nicht möglich. Bitte prüfe den Host und versuche es erneut.",
+      "unknown": "Unerwarteter Fehler. Weitere Details stehen im Protokoll.",
+      "wrong_device": "Das Gerät unter diesem Host ist ein anderes als das konfigurierte. Bitte prüfe den Host und versuche es erneut."
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits konfiguriert.",
+      "reconfigure_successful": "Der Host wurde aktualisiert."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "defrosting": {
+        "name": "Abtauung"
+      },
+      "emergency_stop": {
+        "name": "Not-Aus"
+      },
+      "bypass_open": {
+        "name": "Bypass-Status"
+      },
+      "io_error": {
+        "name": "Störmeldeausgang"
+      },
+      "io_heater": {
+        "name": "Heizung aktiv"
+      },
+      "io_extra_heater": {
+        "name": "Zusatzheizung aktiv"
+      },
+      "limp_mode": {
+        "name": "Notlaufbetrieb"
+      },
+      "constant_airflow_alert": {
+        "name": "Warnung Konstantvolumenstrom"
+      },
+      "device_enabled": {
+        "name": "Gerät freigegeben"
+      },
+      "tor_connected": {
+        "name": "Nachheizmodul verbunden"
+      },
+      "cf_limiter_active": {
+        "name": "Konstantvolumenstrom-Begrenzer aktiv"
+      }
+    },
+    "date": {
+      "timed_function_start": {
+        "name": "Zeitfunktion Beginn"
+      },
+      "timed_function_end": {
+        "name": "Zeitfunktion Ende"
+      }
+    },
+    "number": {
+      "at_home_fan_speed": {
+        "name": "Lüftergeschwindigkeit Zuhause"
+      },
+      "away_fan_speed": {
+        "name": "Lüftergeschwindigkeit Abwesend"
+      },
+      "intensive_fan_speed": {
+        "name": "Lüftergeschwindigkeit Intensiv"
+      },
+      "individual_extract_fan_speed": {
+        "name": "Abluftventilator Individuell"
+      },
+      "individual_supply_fan_speed": {
+        "name": "Zuluftventilator Individuell"
+      },
+      "extra_extract_fan_speed": {
+        "name": "Abluftventilator Extra"
+      },
+      "extra_supply_fan_speed": {
+        "name": "Zuluftventilator Extra"
+      },
+      "home_air_temp_target": {
+        "name": "Zulufttemperatur-Sollwert Zuhause"
+      },
+      "away_air_temp_target": {
+        "name": "Zulufttemperatur-Sollwert Abwesend"
+      },
+      "boost_air_temp_target": {
+        "name": "Zulufttemperatur-Sollwert Intensiv"
+      },
+      "extra_air_temp_target": {
+        "name": "Zulufttemperatur-Sollwert Extra"
+      },
+      "individual_air_temp_target": {
+        "name": "Zulufttemperatur-Sollwert Individuell"
+      },
+      "max_rh": {
+        "name": "Grenzwert relative Feuchte"
+      },
+      "max_co2": {
+        "name": "Grenzwert CO2/VOC"
+      },
+      "extract_fan_balance": {
+        "name": "Abgleich Abluftventilator"
+      },
+      "supply_fan_balance": {
+        "name": "Abgleich Zuluftventilator"
+      },
+      "max_fan_speed_extract": {
+        "name": "Maximale Abluftventilator-Geschwindigkeit"
+      },
+      "max_fan_speed_supply": {
+        "name": "Maximale Zuluftventilator-Geschwindigkeit"
+      },
+      "post_heater_winter_setpoint": {
+        "name": "Nachheizung Winter-Sollwert"
+      },
+      "mlv_supply_lower_limit": {
+        "name": "MLV Zuluft-Untergrenze"
+      },
+      "supply_air_defrost_temp": {
+        "name": "Zuluft-Abtautemperatur"
+      },
+      "mlv_summer_setpoint": {
+        "name": "MLV Sommer-Sollwert"
+      },
+      "mlv_winter_setpoint": {
+        "name": "MLV Winter-Sollwert"
+      },
+      "filter_reminder_auto_time": {
+        "name": "Filtererinnerung automatisches Intervall"
+      },
+      "cf_base_airflow_away_supply": {
+        "name": "Basisvolumenstrom Abwesend Zuluft"
+      },
+      "cf_base_airflow_away_extract": {
+        "name": "Basisvolumenstrom Abwesend Abluft"
+      },
+      "cf_base_airflow_home_supply": {
+        "name": "Basisvolumenstrom Zuhause Zuluft"
+      },
+      "cf_base_airflow_home_extract": {
+        "name": "Basisvolumenstrom Zuhause Abluft"
+      },
+      "cf_base_airflow_boost_supply": {
+        "name": "Basisvolumenstrom Intensiv Zuluft"
+      },
+      "cf_base_airflow_boost_extract": {
+        "name": "Basisvolumenstrom Intensiv Abluft"
+      }
+    },
+    "select": {
+      "kwl_state": {
+        "name": "KWL-Betriebsart"
+      },
+      "temp_control_mode": {
+        "name": "Temperaturregelung"
+      },
+      "heat_exchanger": {
+        "name": "Wärmetauscher"
+      },
+      "rh_level_mode": {
+        "name": "Feuchteregelung"
+      },
+      "timed_function_mode": {
+        "name": "Zeitfunktion Betriebsart"
+      }
+    },
+    "sensor": {
+      "outside_temperature": {
+        "name": "Außenlufttemperatur"
+      },
+      "supply_temperature": {
+        "name": "Zulufttemperatur"
+      },
+      "indoor_temperature": {
+        "name": "Ablufttemperatur"
+      },
+      "exhaust_temperature": {
+        "name": "Fortlufttemperatur"
+      },
+      "air_rh": {
+        "name": "Relative Luftfeuchtigkeit"
+      },
+      "current_fan_speed": {
+        "name": "Aktuelle Lüftergeschwindigkeit"
+      },
+      "extract_fan_rpm": {
+        "name": "Drehzahl Abluftventilator"
+      },
+      "supply_fan_rpm": {
+        "name": "Drehzahl Zuluftventilator"
+      },
+      "cell_state": {
+        "name": "Zustand Wärmetauscher"
+      },
+      "filter_changed": {
+        "name": "Letzter Filterwechsel"
+      },
+      "filter_due": {
+        "name": "Nächster Filterwechsel"
+      },
+      "filter_remaining_days": {
+        "name": "Filter Resttage"
+      },
+      "total_uptime_years": {
+        "name": "Betriebszeit Jahresanteil"
+      },
+      "total_uptime_hours": {
+        "name": "Betriebszeit Stundenanteil"
+      },
+      "current_uptime_hours": {
+        "name": "Betriebsstunden seit Start"
+      },
+      "rh_sensor_count": {
+        "name": "Anzahl externer Feuchtesensoren"
+      },
+      "co2_sensor_count": {
+        "name": "Anzahl CO2-Sensoren"
+      },
+      "voc_sensor_count": {
+        "name": "Anzahl VOC-Sensoren"
+      },
+      "heat_recovery_efficiency": {
+        "name": "Wärmerückgewinnungsgrad"
+      },
+      "extra_timer_remaining": {
+        "name": "Restzeit Extra-Betrieb"
+      },
+      "boost_timer_remaining": {
+        "name": "Restzeit Intensivbetrieb"
+      },
+      "individual_timer_remaining": {
+        "name": "Restzeit Individualbetrieb"
+      },
+      "multisensor_temp": {
+        "name": "Multisensor Temperatur"
+      },
+      "multisensor_rh": {
+        "name": "Multisensor Luftfeuchtigkeit"
+      },
+      "co2_value": {
+        "name": "CO2-Wert"
+      },
+      "io_extract_fan": {
+        "name": "Ausgang Abluftventilator"
+      },
+      "io_supply_fan": {
+        "name": "Ausgang Zuluftventilator"
+      },
+      "rh_level": {
+        "name": "Feuchte-Niveau"
+      },
+      "co2_level": {
+        "name": "CO2-Niveau"
+      },
+      "mlv_state": {
+        "name": "MLV-Zustand"
+      },
+      "cloud_status": {
+        "name": "Cloud-Status"
+      },
+      "supply_airflow": {
+        "name": "Zuluft-Volumenstrom"
+      },
+      "extract_airflow": {
+        "name": "Abluft-Volumenstrom"
+      },
+      "condensation_prevention": {
+        "name": "Kondensationsschutz"
+      },
+      "constant_fan_max": {
+        "name": "Konstantventilator Maximalwert"
+      },
+      "constant_fan_min": {
+        "name": "Konstantventilator Minimalwert"
+      },
+      "constant_fan_balance": {
+        "name": "Konstantventilator Abgleich"
+      },
+      "timed_function_return_mode": {
+        "name": "Zeitfunktion Rückkehr-Betriebsart"
+      },
+      "rh_sensor": {
+        "name": "Feuchtesensor {index}"
+      },
+      "co2_sensor": {
+        "name": "CO2-Sensor {index}"
+      },
+      "voc_sensor": {
+        "name": "VOC-Sensor {index}"
+      },
+      "measured_supply": {
+        "name": "Gemessener Zuluft-Volumenstrom"
+      },
+      "measured_extract": {
+        "name": "Gemessener Abluft-Volumenstrom"
+      },
+      "cf_supply_fan_load": {
+        "name": "Konstantvolumenstrom Auslastung Zuluftventilator"
+      },
+      "cf_extract_fan_load": {
+        "name": "Konstantvolumenstrom Auslastung Abluftventilator"
+      }
+    },
+    "switch": {
+      "on_off_switch": {
+        "name": "Ein/Aus"
+      },
+      "weekly_timer_switch": {
+        "name": "Wochenprogramm"
+      },
+      "filter_reminder_enabled": {
+        "name": "Filtererinnerung"
+      },
+      "rh_control_home": {
+        "name": "Feuchteregelung Zuhause"
+      },
+      "rh_control_away": {
+        "name": "Feuchteregelung Abwesend"
+      },
+      "rh_control_boost": {
+        "name": "Feuchteregelung Intensiv"
+      },
+      "bypass_setting": {
+        "name": "Bypass"
+      },
+      "stepless_bypass": {
+        "name": "Stufenloser Bypass"
+      },
+      "cool_heat_recovery": {
+        "name": "Kälterückgewinnung"
+      },
+      "extra_enabled": {
+        "name": "Extra-Betrieb aktiviert"
+      },
+      "timed_function_enabled": {
+        "name": "Zeitfunktion"
+      },
+      "co2_control_home": {
+        "name": "CO2-Regelung Zuhause"
+      },
+      "co2_control_away": {
+        "name": "CO2-Regelung Abwesend"
+      },
+      "co2_control_boost": {
+        "name": "CO2-Regelung Intensiv"
+      }
+    },
+    "time": {
+      "intensive_duration": {
+        "name": "Dauer Intensivbetrieb"
+      },
+      "extra_mode_duration": {
+        "name": "Dauer Extra-Betrieb"
+      },
+      "individual_mode_duration": {
+        "name": "Dauer Individualbetrieb"
+      }
+    }
+  },
+  "exceptions": {
+    "write_rejected": {
+      "message": "{context}: Das Gerät hat den Schreibvorgang nicht bestätigt (Antwort {response})."
+    },
+    "device_timeout": {
+      "message": "Das Gerät unter {url} hat nicht innerhalb von {timeout} s geantwortet."
+    },
+    "invalid_reply": {
+      "message": "Das Gerät hat eine Antwort mit {length} Bytes gesendet, kürzer als die {minimum} Bytes eines Lese-Frames."
+    },
+    "intensive_duration_unknown": {
+      "message": "Die Dauer des Intensivbetriebs ist noch nicht bekannt. Warte auf die nächste Aktualisierung und versuche es erneut."
+    },
+    "individual_duration_unknown": {
+      "message": "Die Dauer des Individualbetriebs ist noch nicht bekannt. Warte auf die nächste Aktualisierung und versuche es erneut."
+    },
+    "individual_fan_speed": {
+      "message": "Die Lüftergeschwindigkeit des Individualbetriebs wird mit den Zahlen-Entitäten für den Zuluft- und Abluftventilator eingestellt."
+    },
+    "date_out_of_range": {
+      "message": "Das Gerät speichert nur Daten von {minimum} bis {maximum}."
+    },
+    "update_failed": {
+      "message": "Fehler bei der Kommunikation mit dem Gerät: {error}"
+    }
+  }
+}

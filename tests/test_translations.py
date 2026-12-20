@@ -85,6 +85,10 @@ def test_strings_and_english_translation_are_identical() -> None:
     ).read_bytes()
 
 
+def test_german_translation_exists() -> None:
+    assert LANGUAGES == ["de", "en"]
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_translation_has_the_keys_and_placeholders_of_strings(language: str) -> None:
     strings = _leaves(_load("strings.json"))
