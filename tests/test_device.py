@@ -87,6 +87,17 @@ def test_extended_block_skipped_when_layout_differs() -> None:
     assert _parsed(_frame(markers={**MARKERS, 497: 170})).TimedFunctionEnabled is None
 
 
+def test_extended_block_support_follows_every_reply() -> None:
+    device = EasyControls3Instance(HOST)
+    assert device.extendedSupported is False
+    device._parseData(_frame())
+    assert device.extendedSupported is True
+    device._parseData(_frame(markers={**MARKERS, 497: 170}))
+    assert device.extendedSupported is False
+    device._parseData(_frame())
+    assert device.extendedSupported is True
+
+
 @pytest.mark.parametrize("length", [0, 2, 36, 281 * 2, 281 * 2 + 1])
 def test_short_reply_is_rejected_before_anything_is_parsed(length: int) -> None:
     """The constant-flow marker (word 281) is the last word every parse reads."""
@@ -198,6 +209,33 @@ def test_constant_flow_unit_cleared_when_unsupported(data: bytes) -> None:
     assert device.cfFanSpeedUnit == 0
     device._parseData(data)
     assert device.cfFanSpeedUnit is None
+
+
+@pytest.mark.parametrize(
+    "data", [_frame((1, 0, 9)), _frame(markers={**MARKERS, 281: 17})]
+)
+def test_constant_flow_values_cleared_when_unsupported(data: bytes) -> None:
+    """Values of an earlier reply must not survive as if they were current."""
+    frame = bytearray(_frame())
+    for word in (290, 291, 293, 294, 295):
+        frame[word * 2 + 1] = 7
+    device = _parsed(bytes(frame))
+    assert device.cfBaseAirflow("home_supply") == 50
+    assert device.MeasuredSupply == 7
+    assert device.MeasuredExtract == 7
+    assert device.CfLimiterActive is True
+    assert device.cfSupplyFanLoad == 7
+    assert device.cfExtractFanLoad == 7
+
+    device._parseData(data)
+
+    assert not device.cfSupported
+    assert device.cfBaseAirflow("home_supply") is None
+    assert device.MeasuredSupply is None
+    assert device.MeasuredExtract is None
+    assert device.CfLimiterActive is None
+    assert device.cfSupplyFanLoad is None
+    assert device.cfExtractFanLoad is None
 
 
 def test_constant_flow_unit_before_first_reply() -> None:

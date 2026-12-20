@@ -31,6 +31,7 @@ class EasyControls3DateDescription(DateEntityDescription):
     icon: str | None = "mdi:calendar-range"
     value_fn: Callable[[EasyControls3Instance], datetime.date | None]
     set_fn: Callable[[EasyControls3Instance, datetime.date], Awaitable[None]]
+    available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True
 
 
 DATES: tuple[EasyControls3DateDescription, ...] = (
@@ -39,12 +40,14 @@ DATES: tuple[EasyControls3DateDescription, ...] = (
         name="Timed Function Start",
         value_fn=lambda d: d.TimedFunctionStart,
         set_fn=lambda d, v: d.setTimedFunctionStart(v),
+        available_fn=lambda d: d.extendedSupported,
     ),
     EasyControls3DateDescription(
         key="timedFunctionEnd",
         name="Timed Function End",
         value_fn=lambda d: d.TimedFunctionEnd,
         set_fn=lambda d, v: d.setTimedFunctionEnd(v),
+        available_fn=lambda d: d.extendedSupported,
     ),
 )
 
@@ -75,6 +78,10 @@ class EasyControls3Date(EasyControls3BaseEntity, DateEntity):
     @property
     def native_value(self) -> datetime.date | None:
         return self.entity_description.value_fn(self._device)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.entity_description.available_fn(self._device)
 
     async def async_set_value(self, value: datetime.date) -> None:
         if not _MIN_DATE <= value <= _MAX_DATE:

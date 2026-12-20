@@ -111,3 +111,18 @@ async def test_state_select_switches_the_mode(state: KWLState) -> None:
 
     device.switchMode.assert_awaited_once_with(state)
     coordinator.async_request_refresh.assert_awaited_once_with()
+
+
+async def test_timed_function_mode_is_unavailable_without_the_extended_block() -> None:
+    device = blank_device()
+    coordinator, entities = await setup_platform(select, device)
+    entity = entities["timedFunctionMode"]
+
+    assert entity.available is False
+    assert all(
+        other.available for key, other in entities.items() if key != "timedFunctionMode"
+    )
+    device._extendedSupported = True
+    assert entity.available is True
+    coordinator.last_update_success = False
+    assert entity.available is False

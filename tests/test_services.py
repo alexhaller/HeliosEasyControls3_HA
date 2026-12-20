@@ -31,6 +31,8 @@ def polls() -> Generator[list[None]]:
         self._SerialNR = SERIAL
         self._deviceModel = "KWL 360 W ET"
         self._deviceType = "KWL"
+        # The timed function entities are only available with the extended block
+        self._extendedSupported = True
         polls.append(None)
 
     with patch.object(EasyControls3Instance, "readCurrentData", read):

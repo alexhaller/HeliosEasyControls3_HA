@@ -97,3 +97,20 @@ async def test_co2_control_only_with_a_co2_sensor() -> None:
     device._co2Sensors[0] = 500
     _, entities = await setup_platform(switch, device)
     assert set(entities) == set(DESCRIPTIONS)
+
+
+async def test_timed_function_is_unavailable_without_the_extended_block() -> None:
+    device = blank_device()
+    coordinator, entities = await setup_platform(switch, device)
+    entity = entities["timedFunctionEnabled"]
+
+    assert entity.available is False
+    assert all(
+        other.available
+        for key, other in entities.items()
+        if key != "timedFunctionEnabled"
+    )
+    device._extendedSupported = True
+    assert entity.available is True
+    coordinator.last_update_success = False
+    assert entity.available is False

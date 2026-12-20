@@ -357,6 +357,7 @@ class EasyControls3Instance:
         self._firmwareVersion: tuple[int, ...] | None = None
         self._cfSupported = False
         self._cfFanSpeedUnit: int | None = None
+        self._extendedSupported = False
         self._SerialNR: int | None = None
         self._instanceState: KWLState | None = None
         self._CurrentFanSpeed: int | None = None
@@ -724,7 +725,6 @@ class EasyControls3Instance:
         )
 
     def _parse_constant_flow(self, data: bytes) -> None:
-        self._cfFanSpeedUnit = None
         self._cfSupported = (
             _word(data, _BUF_CONSTANT_FLOW) == _CONSTANT_FLOW_RANGE_WORDS
             and len(data) // 2 >= _BUF_CONSTANT_FLOW + _CONSTANT_FLOW_RANGE_WORDS
@@ -732,6 +732,14 @@ class EasyControls3Instance:
             and self._firmwareVersion >= _CF_MIN_FIRMWARE
         )
         if not self._cfSupported:
+            # Nothing of an earlier reply may outlive the range it came from
+            self._cfFanSpeedUnit = None
+            self._cfBaseAirflow = {}
+            self._measuredSupply = None
+            self._measuredExtract = None
+            self._cfLimiterActive = None
+            self._cfSupplyFanLoad = None
+            self._cfExtractFanLoad = None
             return
         self._cfFanSpeedUnit = _word(data, _BUF_CF_FAN_SPEED_UNIT)
         self._cfBaseAirflow = {
@@ -750,6 +758,7 @@ class EasyControls3Instance:
 
     def _parse_extended(self, data: bytes) -> None:
         base = _find_extended_start(data)
+        self._extendedSupported = base is not None
         if base is None:
             LOGGER.debug("extended range not present in reply")
             return
@@ -1074,6 +1083,10 @@ class EasyControls3Instance:
     @property
     def cfSupported(self) -> bool:
         return self._cfSupported
+
+    @property
+    def extendedSupported(self) -> bool:
+        return self._extendedSupported
 
     @property
     def deviceType(self) -> str | None:

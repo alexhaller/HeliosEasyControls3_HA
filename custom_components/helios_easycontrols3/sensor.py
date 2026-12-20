@@ -166,6 +166,7 @@ def _diagnostic(
     value_fn: Callable[[EasyControls3Instance], int | None],
     icon: str | None = None,
     exists_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
+    available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
 ) -> EasyControls3SensorDescription:
     """Raw register value, off by default: useful for support, not for daily use."""
     return EasyControls3SensorDescription(
@@ -176,6 +177,26 @@ def _diagnostic(
         entity_registry_enabled_default=False,
         value_fn=value_fn,
         exists_fn=exists_fn,
+        available_fn=available_fn,
+    )
+
+
+def _extended(
+    key: str, name: str, value_fn: Callable[[EasyControls3Instance], int | None]
+) -> EasyControls3SensorDescription:
+    """Diagnostic value of the extended block, which not every reply carries."""
+    return _diagnostic(key, name, value_fn, available_fn=lambda d: d.extendedSupported)
+
+
+def _constant_flow(
+    key: str, name: str, value_fn: Callable[[EasyControls3Instance], int | None]
+) -> EasyControls3SensorDescription:
+    return _diagnostic(
+        key,
+        name,
+        value_fn,
+        exists_fn=lambda d: d.cfSupported,
+        available_fn=lambda d: d.cfSupported,
     )
 
 
@@ -361,19 +382,19 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     _diagnostic("co2Level", "CO2 Level", lambda d: d.co2Level),
     _diagnostic("mlvState", "MLV State", lambda d: d.MlvState),
     _diagnostic("cloudStatus", "Cloud Status", lambda d: d.CloudStatus),
-    _diagnostic("supplyAirflow", "Supply Airflow", lambda d: d.SupplyAirflow),
-    _diagnostic("extractAirflow", "Extract Airflow", lambda d: d.ExtractAirflow),
-    _diagnostic(
+    _extended("supplyAirflow", "Supply Airflow", lambda d: d.SupplyAirflow),
+    _extended("extractAirflow", "Extract Airflow", lambda d: d.ExtractAirflow),
+    _extended(
         "condensationPrevention",
         "Condensation Prevention",
         lambda d: d.condensationPrevention,
     ),
-    _diagnostic("constantFanMax", "Constant Fan Max Value", lambda d: d.constantFanMax),
-    _diagnostic("constantFanMin", "Constant Fan Min Value", lambda d: d.constantFanMin),
-    _diagnostic(
+    _extended("constantFanMax", "Constant Fan Max Value", lambda d: d.constantFanMax),
+    _extended("constantFanMin", "Constant Fan Min Value", lambda d: d.constantFanMin),
+    _extended(
         "constantFanBalance", "Constant Fan Balance", lambda d: d.constantFanBalance
     ),
-    _diagnostic(
+    _extended(
         "timedFunctionReturnMode",
         "Timed Function Return Mode",
         lambda d: d.timedFunctionReturnMode,
@@ -381,29 +402,19 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     *(_rh_sensor(index) for index in range(6)),
     *(_co2_sensor(index) for index in range(6)),
     *(_voc_sensor(index) for index in range(4)),
-    _diagnostic(
-        "measuredSupply",
-        "Measured Supply Airflow",
-        lambda d: d.MeasuredSupply,
-        exists_fn=lambda d: d.cfSupported,
+    _constant_flow(
+        "measuredSupply", "Measured Supply Airflow", lambda d: d.MeasuredSupply
     ),
-    _diagnostic(
-        "measuredExtract",
-        "Measured Extract Airflow",
-        lambda d: d.MeasuredExtract,
-        exists_fn=lambda d: d.cfSupported,
+    _constant_flow(
+        "measuredExtract", "Measured Extract Airflow", lambda d: d.MeasuredExtract
     ),
-    _diagnostic(
-        "cfSupplyFanLoad",
-        "Constant Flow Supply Fan Load",
-        lambda d: d.cfSupplyFanLoad,
-        exists_fn=lambda d: d.cfSupported,
+    _constant_flow(
+        "cfSupplyFanLoad", "Constant Flow Supply Fan Load", lambda d: d.cfSupplyFanLoad
     ),
-    _diagnostic(
+    _constant_flow(
         "cfExtractFanLoad",
         "Constant Flow Extract Fan Load",
         lambda d: d.cfExtractFanLoad,
-        exists_fn=lambda d: d.cfSupported,
     ),
 )
 

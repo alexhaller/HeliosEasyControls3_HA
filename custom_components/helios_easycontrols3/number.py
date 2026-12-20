@@ -358,6 +358,10 @@ class EasyControls3Number(EasyControls3BaseEntity, NumberEntity):
 
 class ConstantFlowNumber(EasyControls3Number):
     @property
+    def available(self) -> bool:
+        return super().available and self._device.cfSupported
+
+    @property
     def native_unit_of_measurement(self) -> str | None:
         # Read on every update: changing the device's unit must not leave a stale
         # label. Raw setpoints and writes are deliberately not converted.

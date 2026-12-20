@@ -30,6 +30,7 @@ class EasyControls3SwitchDescription(SwitchEntityDescription):
     value_fn: Callable[[EasyControls3Instance], bool | None]
     set_fn: Callable[[EasyControls3Instance, bool], Awaitable[None]]
     exists_fn: Callable[[EasyControls3Instance], bool] = lambda _: True
+    available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True
 
 
 def _has_co2_sensor(device: EasyControls3Instance) -> bool:
@@ -106,6 +107,7 @@ SWITCHES: tuple[EasyControls3SwitchDescription, ...] = (
         icon="mdi:airplane-clock",
         value_fn=lambda d: d.TimedFunctionEnabled,
         set_fn=lambda d, v: d.setTimedFunctionEnabled(v),
+        available_fn=lambda d: d.extendedSupported,
     ),
     EasyControls3SwitchDescription(
         key="co2ControlHome",
@@ -161,6 +163,10 @@ class EasyControls3Switch(EasyControls3BaseEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         return self.entity_description.value_fn(self._device)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.entity_description.available_fn(self._device)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.entity_description.set_fn(self._device, True)

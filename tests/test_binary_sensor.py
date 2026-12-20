@@ -61,3 +61,29 @@ async def test_constant_flow_limiter_only_with_constant_flow() -> None:
     device._cfSupported = True
     _, entities = await setup_platform(binary_sensor, device)
     assert set(entities) == set(DESCRIPTIONS)
+
+
+@pytest.mark.parametrize(
+    ("key", "attribute"),
+    [
+        ("constantAirflowAlert", "_extendedSupported"),
+        ("torConnected", "_extendedSupported"),
+        ("cfLimiterActive", "_cfSupported"),
+    ],
+)
+async def test_optional_range_binary_sensor_follows_its_range(
+    key: str, attribute: str
+) -> None:
+    device = blank_device()
+    device._cfSupported = True
+    device._extendedSupported = True
+    coordinator, entities = await setup_platform(binary_sensor, device)
+    entity = entities[key]
+
+    assert entity.available is True
+    setattr(device, attribute, False)
+    assert entity.available is False
+    assert entities["Defrosting"].available is True
+    setattr(device, attribute, True)
+    coordinator.last_update_success = False
+    assert entity.available is False

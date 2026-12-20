@@ -219,3 +219,14 @@ async def test_air_temp_targets_use_the_web_ui_limits() -> None:
         "individualAirTempTarget": (5.0, 25.0),
         "extraAirTempTarget": (-10.0, 40.0),
     }
+
+
+async def test_constant_flow_numbers_unavailable_once_unsupported() -> None:
+    coordinator, entities = await _cf_entities()
+    coordinator.last_update_success = True
+    assert all(entity.available for entity in entities)
+
+    coordinator.data._parseData(_frame((1, 0, 9)))
+
+    assert not any(entity.available for entity in entities)
+    assert all(entity.native_value is None for entity in entities)

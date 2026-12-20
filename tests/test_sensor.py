@@ -79,6 +79,15 @@ CONSTANT_FLOW_KEYS = {
     "cfSupplyFanLoad",
     "cfExtractFanLoad",
 }
+EXTENDED_KEYS = {
+    "supplyAirflow",
+    "extractAirflow",
+    "condensationPrevention",
+    "constantFanMax",
+    "constantFanMin",
+    "constantFanBalance",
+    "timedFunctionReturnMode",
+}
 OPTIONAL_KEYS = (
     {"multisensorTemp", "multisensorRH", "co2Value"} | INDEXED_KEYS | CONSTANT_FLOW_KEYS
 )
@@ -224,3 +233,29 @@ async def test_sensor_without_availability_rule_follows_the_coordinator() -> Non
     assert entity.available is True
     coordinator.last_update_success = False
     assert entity.available is False
+
+
+async def test_extended_block_sensors_follow_the_extended_block() -> None:
+    """Created either way, so no entity disappears; unavailable without the block."""
+    device = blank_device()
+    coordinator, entities = await setup_platform(sensor, device)
+
+    assert EXTENDED_KEYS <= set(entities)
+    assert {key for key, entity in entities.items() if not entity.available} == (
+        EXTENDED_KEYS
+    )
+    device._extendedSupported = True
+    assert all(entity.available for entity in entities.values())
+    coordinator.last_update_success = False
+    assert not any(entity.available for entity in entities.values())
+
+
+async def test_constant_flow_sensors_unavailable_once_unsupported() -> None:
+    device = blank_device()
+    device._cfSupported = True
+    _, entities = await setup_platform(sensor, device)
+
+    assert all(entities[key].available for key in CONSTANT_FLOW_KEYS)
+    device._cfSupported = False
+    assert not any(entities[key].available for key in CONSTANT_FLOW_KEYS)
+    assert entities["OutsideTemperature"].available is True

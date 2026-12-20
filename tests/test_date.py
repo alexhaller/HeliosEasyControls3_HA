@@ -101,3 +101,16 @@ async def test_date_the_unit_cannot_store_is_rejected(
     }
     getattr(device, TIMED_FUNCTION[key][1]).assert_not_awaited()
     coordinator.async_request_refresh.assert_not_awaited()
+
+
+@pytest.mark.parametrize("key", TIMED_FUNCTION)
+async def test_dates_are_unavailable_without_the_extended_block(key: str) -> None:
+    device = blank_device()
+    coordinator, entities = await setup_platform(date, device)
+    entity = entities[key]
+
+    assert entity.available is False
+    device._extendedSupported = True
+    assert entity.available is True
+    coordinator.last_update_success = False
+    assert entity.available is False

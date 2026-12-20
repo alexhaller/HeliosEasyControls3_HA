@@ -23,6 +23,7 @@ PARALLEL_UPDATES = 1
 class EasyControls3SelectDescription(SelectEntityDescription):
     value_fn: Callable[[EasyControls3Instance], str | None]
     set_fn: Callable[[EasyControls3Instance, str], Awaitable[None]]
+    available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True
 
 
 def _state_name(device: EasyControls3Instance) -> str | None:
@@ -37,6 +38,7 @@ def _register_select(
     value_fn: Callable[[EasyControls3Instance], int | None],
     set_fn: Callable[[EasyControls3Instance, int], Awaitable[None]],
     icon: str | None = None,
+    available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
 ) -> EasyControls3SelectDescription:
     """Describe a setting whose register values map to named options."""
     option_to_value = {option: value for value, option in value_to_option.items()}
@@ -55,6 +57,7 @@ def _register_select(
         options=list(value_to_option.values()),
         value_fn=current_option,
         set_fn=lambda d, option: set_fn(d, option_to_value[option]),
+        available_fn=available_fn,
     )
 
 
@@ -98,6 +101,7 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
         lambda d: d.timedFunctionMode,
         lambda d, v: d.setTimedFunctionMode(v),
         icon="mdi:airplane-clock",
+        available_fn=lambda d: d.extendedSupported,
     ),
 )
 
@@ -128,6 +132,10 @@ class EasyControls3Select(EasyControls3BaseEntity, SelectEntity):
     @property
     def current_option(self) -> str | None:
         return self.entity_description.value_fn(self._device)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.entity_description.available_fn(self._device)
 
     async def async_select_option(self, option: str) -> None:
         await self.entity_description.set_fn(self._device, option)
