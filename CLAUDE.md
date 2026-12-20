@@ -77,7 +77,10 @@ downgrade that back to a log line.
 - **Domain is `helios_easycontrols3`.** It was `HeliosEasyControls3_HA` until v3, which HA rejects as
   an integration domain (only lowercase letters, digits and `_`): the brands API refused the bundled
   icon and the 2026.11 Marketplace refused every update. `__init__.py` migrates entries left under
-  `LEGACY_DOMAIN` - devices and entities move to the new entry with their entity IDs intact. Keep that
-  migration until no user can still be on a v2 install.
+  the `LEGACY_DOMAINS` - `HeliosEasyControls3_HA` (v2 of this repo) and `EasyControls3_homeassistant`
+  (frawe/EasyControls3_homeassistant, the archived project this one was forked from). Devices and
+  entities move to the new entry with their entity IDs intact; unique id suffixes that were renamed
+  since are mapped via `LEGACY_UNIQUE_ID_SUFFIXES`, and device identifiers become `str(serial)`
+  (frawe stored an int). Keep that migration until no user can still be on either install.
 - **pip-audit** domain for this project is `helios_easycontrols3`; `requirements` is empty: `websockets` is bundled by HA core, and the filter due date uses the stdlib `datetime.timedelta`, so `python-dateutil` (once listed for `relativedelta(days=...)`) is no longer needed.
 - **Brand assets**: `custom_components/helios_easycontrols3/brand/icon.png` (256×256) and `brand/icon@2x.png` (512×512), Helios red #C62828.

@@ -37,6 +37,27 @@ entry, and the new domain has none until it is added. If the old
 `custom_components/HeliosEasyControls3_HA` folder is still present, nothing is migrated and the log
 asks you to remove it first.
 
+### Upgrading from frawe/EasyControls3_homeassistant
+
+This integration started as a fork of
+[frawe/EasyControls3_homeassistant](https://github.com/frawe/EasyControls3_homeassistant)
+(domain `EasyControls3_homeassistant`), which is no longer maintained and points here. Its entries
+are migrated the same way:
+
+1. Back up Home Assistant.
+2. Delete the folder `custom_components/EasyControls3_homeassistant`, for example in the Terminal app
+   with `rm -r /config/custom_components/EasyControls3_homeassistant` or with the File editor app. If
+   you installed it through the Marketplace, remove the repository there afterwards. Do not delete the
+   entry under *Settings → Devices & services* — that entry is what gets migrated.
+3. Restart Home Assistant.
+4. Install this integration from the Marketplace and restart Home Assistant.
+5. Add it under *Settings → Devices & services → Add integration → Helios easyControls 3.0*, with the
+   same IP address as before.
+
+The device and its entities move across under their existing entity IDs, so history, dashboards and
+automations keep working, and the old entry disappears. The entities get this integration's names,
+and the additional sensors and settings of this integration appear next to them.
+
 ---
 
 ## Entities
