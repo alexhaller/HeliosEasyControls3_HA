@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import ClassVar
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
-from homeassistant.components.select import SelectEntity
+from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -12,9 +13,93 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
+from .EasyControls3Instance import EasyControls3Instance
 from .KWLStates import KWLState
 
 PARALLEL_UPDATES = 1
+
+
+@dataclass(frozen=True, kw_only=True)
+class EasyControls3SelectDescription(SelectEntityDescription):
+    value_fn: Callable[[EasyControls3Instance], str | None]
+    set_fn: Callable[[EasyControls3Instance, str], Awaitable[None]]
+
+
+def _state_name(device: EasyControls3Instance) -> str | None:
+    state = device.instanceState
+    return state.name if state is not None else None
+
+
+def _register_select(
+    key: str,
+    name: str,
+    value_to_option: dict[int, str],
+    value_fn: Callable[[EasyControls3Instance], int | None],
+    set_fn: Callable[[EasyControls3Instance, int], Awaitable[None]],
+    icon: str | None = None,
+) -> EasyControls3SelectDescription:
+    """Describe a setting whose register values map to named options."""
+    option_to_value = {option: value for value, option in value_to_option.items()}
+
+    def current_option(device: EasyControls3Instance) -> str | None:
+        value = value_fn(device)
+        if value is None:
+            return None
+        return value_to_option.get(value)
+
+    return EasyControls3SelectDescription(
+        key=key,
+        name=name,
+        icon=icon,
+        entity_category=EntityCategory.CONFIG,
+        options=list(value_to_option.values()),
+        value_fn=current_option,
+        set_fn=lambda d, option: set_fn(d, option_to_value[option]),
+    )
+
+
+SELECTS: tuple[EasyControls3SelectDescription, ...] = (
+    EasyControls3SelectDescription(
+        key="State",
+        name="KWL State",
+        options=[state.name for state in KWLState],
+        value_fn=_state_name,
+        set_fn=lambda d, option: d.switchMode(KWLState[option]),
+    ),
+    _register_select(
+        "TempControlMode",
+        "Temperature Control Mode",
+        # A_CYC_SUPPLY_HEATING_ADJUST_MODE: supply air / extract air / cooling mode
+        {0: "Supply", 1: "Extract", 2: "Extract+"},
+        lambda d: d.supplyHeatingAdjustMode,
+        lambda d, v: d.setSupplyHeatingAdjustMode(v),
+    ),
+    _register_select(
+        "heatExchanger",
+        "Heat Exchanger",
+        # A_CYC_CELL_TYPE: 0=aluminium is not offered on Helios units
+        {1: "Plastic", 2: "Enthalpy"},
+        lambda d: d.heatExchanger,
+        lambda d, v: d.setHeatExchanger(v),
+    ),
+    _register_select(
+        "rhLevelMode",
+        "Humidity Control Mode",
+        # A_CYC_RH_LEVEL_MODE
+        {0: "Automatic", 1: "Manual"},
+        lambda d: d.rhLevelMode,
+        lambda d, v: d.setRhLevelMode(v),
+    ),
+    _register_select(
+        "timedFunctionMode",
+        "Timed Function Mode",
+        # A_CYC_TIMED_FUNCTION_MODE: the mode the unit holds during the date range
+        {0: "At Home", 1: "Away", 2: "Standby"},
+        lambda d: d.timedFunctionMode,
+        lambda d, v: d.setTimedFunctionMode(v),
+        icon="mdi:airplane-clock",
+    ),
+)
 
 
 async def async_setup_entry(
@@ -24,145 +109,26 @@ async def async_setup_entry(
 ) -> None:
     coordinator = config_entry.runtime_data
     async_add_entities(
-        [
-            StateSelect(coordinator),
-            TempControlModeSelect(coordinator),
-            HeatExchangerSelect(coordinator),
-            HumidityControlModeSelect(coordinator),
-            TimedFunctionModeSelect(coordinator),
-        ]
+        [EasyControls3Select(coordinator, description) for description in SELECTS]
     )
 
 
-class StateSelect(EasyControls3BaseEntity, SelectEntity):
-    def __init__(self, coordinator: EasyControls3Coordinator) -> None:
+class EasyControls3Select(EasyControls3BaseEntity, SelectEntity):
+    entity_description: EasyControls3SelectDescription
+
+    def __init__(
+        self,
+        coordinator: EasyControls3Coordinator,
+        description: EasyControls3SelectDescription,
+    ) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_State"
-        self._attr_name = "KWL State"
-        self._attr_options = [state.name for state in KWLState]
+        self.entity_description = description
+        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
 
     @property
     def current_option(self) -> str | None:
-        state = self._device.instanceState
-        return state.name if state is not None else None
+        return self.entity_description.value_fn(self._device)
 
     async def async_select_option(self, option: str) -> None:
-        await self._device.switchMode(KWLState[option])
-        await self.coordinator.async_request_refresh()
-
-
-class TempControlModeSelect(EasyControls3BaseEntity, SelectEntity):
-    entity_category = EntityCategory.CONFIG
-
-    # A_CYC_SUPPLY_HEATING_ADJUST_MODE: supply air / extract air / cooling mode
-    _VALUE_TO_OPTION: ClassVar[dict[int, str]] = {
-        0: "Supply",
-        1: "Extract",
-        2: "Extract+",
-    }
-    _OPTION_TO_VALUE: ClassVar[dict[str, int]] = {
-        v: k for k, v in _VALUE_TO_OPTION.items()
-    }
-
-    def __init__(self, coordinator: EasyControls3Coordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_TempControlMode"
-        self._attr_name = "Temperature Control Mode"
-        self._attr_options = list(self._VALUE_TO_OPTION.values())
-
-    @property
-    def current_option(self) -> str | None:
-        mode = self._device.supplyHeatingAdjustMode
-        if mode is None:
-            return None
-        return self._VALUE_TO_OPTION.get(mode)
-
-    async def async_select_option(self, option: str) -> None:
-        await self._device.setSupplyHeatingAdjustMode(self._OPTION_TO_VALUE[option])
-        await self.coordinator.async_request_refresh()
-
-
-class HeatExchangerSelect(EasyControls3BaseEntity, SelectEntity):
-    entity_category = EntityCategory.CONFIG
-
-    # A_CYC_CELL_TYPE: 0=aluminium is not offered on Helios units
-    _VALUE_TO_OPTION: ClassVar[dict[int, str]] = {1: "Plastic", 2: "Enthalpy"}
-    _OPTION_TO_VALUE: ClassVar[dict[str, int]] = {
-        v: k for k, v in _VALUE_TO_OPTION.items()
-    }
-
-    def __init__(self, coordinator: EasyControls3Coordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_heatExchanger"
-        self._attr_name = "Heat Exchanger"
-        self._attr_options = list(self._VALUE_TO_OPTION.values())
-
-    @property
-    def current_option(self) -> str | None:
-        value = self._device.heatExchanger
-        if value is None:
-            return None
-        return self._VALUE_TO_OPTION.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        await self._device.setHeatExchanger(self._OPTION_TO_VALUE[option])
-        await self.coordinator.async_request_refresh()
-
-
-class HumidityControlModeSelect(EasyControls3BaseEntity, SelectEntity):
-    entity_category = EntityCategory.CONFIG
-
-    # A_CYC_RH_LEVEL_MODE
-    _VALUE_TO_OPTION: ClassVar[dict[int, str]] = {0: "Automatic", 1: "Manual"}
-    _OPTION_TO_VALUE: ClassVar[dict[str, int]] = {
-        v: k for k, v in _VALUE_TO_OPTION.items()
-    }
-
-    def __init__(self, coordinator: EasyControls3Coordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_rhLevelMode"
-        self._attr_name = "Humidity Control Mode"
-        self._attr_options = list(self._VALUE_TO_OPTION.values())
-
-    @property
-    def current_option(self) -> str | None:
-        value = self._device.rhLevelMode
-        if value is None:
-            return None
-        return self._VALUE_TO_OPTION.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        await self._device.setRhLevelMode(self._OPTION_TO_VALUE[option])
-        await self.coordinator.async_request_refresh()
-
-
-class TimedFunctionModeSelect(EasyControls3BaseEntity, SelectEntity):
-    entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:airplane-clock"
-
-    # A_CYC_TIMED_FUNCTION_MODE: the mode the unit holds during the date range
-    _VALUE_TO_OPTION: ClassVar[dict[int, str]] = {
-        0: "At Home",
-        1: "Away",
-        2: "Standby",
-    }
-    _OPTION_TO_VALUE: ClassVar[dict[str, int]] = {
-        v: k for k, v in _VALUE_TO_OPTION.items()
-    }
-
-    def __init__(self, coordinator: EasyControls3Coordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_timedFunctionMode"
-        self._attr_name = "Timed Function Mode"
-        self._attr_options = list(self._VALUE_TO_OPTION.values())
-
-    @property
-    def current_option(self) -> str | None:
-        value = self._device.timedFunctionMode
-        if value is None:
-            return None
-        return self._VALUE_TO_OPTION.get(value)
-
-    async def async_select_option(self, option: str) -> None:
-        await self._device.setTimedFunctionMode(self._OPTION_TO_VALUE[option])
+        await self.entity_description.set_fn(self._device, option)
         await self.coordinator.async_request_refresh()
