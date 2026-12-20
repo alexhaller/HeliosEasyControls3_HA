@@ -175,7 +175,7 @@ known registers alongside unknown ones and confirming the known values.
 **Write frame format**:
 ```
 length_LE(2) + 0xF900(2) + N×(register_LE(2) + value_LE(2)) + checksum_LE(2)
-length   = N×4 + 2
+length   = N×2 + 2  (16-bit words after the length field, checksum included)
 checksum = sum of all 16-bit LE words & 0xFFFF
 ```
 Expected success response: `02 00 F5 00 F7 00`
