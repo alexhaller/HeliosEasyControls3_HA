@@ -12,7 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.helios_easycontrols3.const import DOMAIN
-from custom_components.helios_easycontrols3.EasyControls3Instance import (
+from custom_components.helios_easycontrols3.easycontrols3_instance import (
     EasyControls3Instance,
 )
 

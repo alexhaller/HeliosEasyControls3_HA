@@ -13,8 +13,8 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
-from .KWLStates import KWLState
+from .easycontrols3_instance import EasyControls3Instance
+from .kwl_states import KWLState
 
 PARALLEL_UPDATES = 1
 
@@ -27,7 +27,7 @@ class EasyControls3SelectDescription(SelectEntityDescription):
 
 
 def _state_name(device: EasyControls3Instance) -> str | None:
-    state = device.instanceState
+    state = device.state.kwl_state
     return state.name if state is not None else None
 
 
@@ -67,41 +67,41 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
         name="KWL State",
         options=[state.name for state in KWLState],
         value_fn=_state_name,
-        set_fn=lambda d, option: d.switchMode(KWLState[option]),
+        set_fn=lambda d, option: d.switch_mode(KWLState[option]),
     ),
     _register_select(
         "TempControlMode",
         "Temperature Control Mode",
         # A_CYC_SUPPLY_HEATING_ADJUST_MODE: supply air / extract air / cooling mode
         {0: "Supply", 1: "Extract", 2: "Extract+"},
-        lambda d: d.supplyHeatingAdjustMode,
-        lambda d, v: d.setSupplyHeatingAdjustMode(v),
+        lambda d: d.state.supply_heating_adjust_mode,
+        lambda d, v: d.set_supply_heating_adjust_mode(v),
     ),
     _register_select(
         "heatExchanger",
         "Heat Exchanger",
         # A_CYC_CELL_TYPE: 0=aluminium is not offered on Helios units
         {1: "Plastic", 2: "Enthalpy"},
-        lambda d: d.heatExchanger,
-        lambda d, v: d.setHeatExchanger(v),
+        lambda d: d.state.heat_exchanger,
+        lambda d, v: d.set_heat_exchanger(v),
     ),
     _register_select(
         "rhLevelMode",
         "Humidity Control Mode",
         # A_CYC_RH_LEVEL_MODE
         {0: "Automatic", 1: "Manual"},
-        lambda d: d.rhLevelMode,
-        lambda d, v: d.setRhLevelMode(v),
+        lambda d: d.state.rh_level_mode,
+        lambda d, v: d.set_rh_level_mode(v),
     ),
     _register_select(
         "timedFunctionMode",
         "Timed Function Mode",
         # A_CYC_TIMED_FUNCTION_MODE: the mode the unit holds during the date range
         {0: "At Home", 1: "Away", 2: "Standby"},
-        lambda d: d.timedFunctionMode,
-        lambda d, v: d.setTimedFunctionMode(v),
+        lambda d: d.state.timed_function_mode,
+        lambda d, v: d.set_timed_function_mode(v),
         icon="mdi:airplane-clock",
-        available_fn=lambda d: d.extendedSupported,
+        available_fn=lambda d: d.state.extended_supported,
     ),
 )
 
@@ -127,7 +127,7 @@ class EasyControls3Select(EasyControls3BaseEntity, SelectEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def current_option(self) -> str | None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from custom_components.helios_easycontrols3 import select
-from custom_components.helios_easycontrols3.KWLStates import KWLState
+from custom_components.helios_easycontrols3.kwl_states import KWLState
 from custom_components.helios_easycontrols3.select import SELECTS, EasyControls3Select
 
 from .conftest import (
@@ -22,19 +22,23 @@ DESCRIPTIONS = {description.key: description for description in SELECTS}
 # Description key -> (device property read, device method written, value -> option)
 REGISTERS: dict[str, tuple[str, str, dict[int, str]]] = {
     "TempControlMode": (
-        "supplyHeatingAdjustMode",
-        "setSupplyHeatingAdjustMode",
+        "supply_heating_adjust_mode",
+        "set_supply_heating_adjust_mode",
         {0: "Supply", 1: "Extract", 2: "Extract+"},
     ),
     "heatExchanger": (
-        "heatExchanger",
-        "setHeatExchanger",
+        "heat_exchanger",
+        "set_heat_exchanger",
         {1: "Plastic", 2: "Enthalpy"},
     ),
-    "rhLevelMode": ("rhLevelMode", "setRhLevelMode", {0: "Automatic", 1: "Manual"}),
+    "rhLevelMode": (
+        "rh_level_mode",
+        "set_rh_level_mode",
+        {0: "Automatic", 1: "Manual"},
+    ),
     "timedFunctionMode": (
-        "timedFunctionMode",
-        "setTimedFunctionMode",
+        "timed_function_mode",
+        "set_timed_function_mode",
         {0: "At Home", 1: "Away", 2: "Standby"},
     ),
 }
@@ -62,11 +66,11 @@ def test_option_follows_the_register_value(key: str) -> None:
     assert entity.unique_id == f"{SERIAL}_{key}"
     assert entity.options == list(options.values())
     for value, option in options.items():
-        setattr(device, prop, value)
+        setattr(device.state, prop, value)
         assert entity.current_option == option
     # A value the web UI does not offer, and a register not read yet
     for value in (99, None):
-        setattr(device, prop, value)
+        setattr(device.state, prop, value)
         assert entity.current_option is None
 
 
@@ -94,7 +98,7 @@ async def test_selecting_writes_the_register_value(
 @pytest.mark.parametrize("state", [*KWLState, None])
 def test_state_select_follows_the_operating_mode(state: KWLState | None) -> None:
     device = mock_device()
-    device.instanceState = state
+    device.state.kwl_state = state
     entity = EasyControls3Select(mock_coordinator(device), DESCRIPTIONS["State"])
 
     assert entity.unique_id == f"{SERIAL}_State"
@@ -110,7 +114,7 @@ async def test_state_select_switches_the_mode(state: KWLState) -> None:
 
     await entity.async_select_option(state.name)
 
-    device.switchMode.assert_awaited_once_with(state)
+    device.switch_mode.assert_awaited_once_with(state)
     coordinator.async_request_refresh.assert_awaited_once_with()
 
 

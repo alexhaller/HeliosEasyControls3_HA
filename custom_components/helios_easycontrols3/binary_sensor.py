@@ -17,7 +17,7 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 0
 
@@ -55,65 +55,65 @@ BINARY_SENSORS: tuple[EasyControls3BinarySensorDescription, ...] = (
         name="Defrosting",
         device_class=BinarySensorDeviceClass.COLD,
         icon="mdi:snowflake",
-        value_fn=lambda d: d.Defrosting,
+        value_fn=lambda d: d.state.defrosting,
     ),
     EasyControls3BinarySensorDescription(
         key="EmergencyStop",
         name="Emergency Stop",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        value_fn=lambda d: d.EmergencyStopActivated,
+        value_fn=lambda d: d.state.emergency_stop_activated,
     ),
     EasyControls3BinarySensorDescription(
         key="BypassOpen",
         name="Bypass Status",
         device_class=BinarySensorDeviceClass.OPENING,
         icon="mdi:valve-open",
-        value_fn=lambda d: d.BypassOpen,
+        value_fn=lambda d: d.state.bypass_open,
     ),
     EasyControls3BinarySensorDescription(
         key="ioError",
         name="Error Output",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        value_fn=lambda d: d.IoError,
+        value_fn=lambda d: d.state.io_error,
     ),
     EasyControls3BinarySensorDescription(
         key="ioHeater",
         name="Heater Active",
         icon="mdi:radiator",
-        value_fn=lambda d: d.IoHeater,
+        value_fn=lambda d: d.state.io_heater,
     ),
     EasyControls3BinarySensorDescription(
         key="ioExtraHeater",
         name="Extra Heater Active",
         icon="mdi:radiator",
-        value_fn=lambda d: d.IoExtraHeater,
+        value_fn=lambda d: d.state.io_extra_heater,
     ),
     _diagnostic(
         "limpMode",
         "Limp Mode",
-        lambda d: d.LimpMode,
+        lambda d: d.state.limp_mode,
         device_class=BinarySensorDeviceClass.PROBLEM,
     ),
     _diagnostic(
         "constantAirflowAlert",
         "Constant Airflow Alert",
-        lambda d: d.ConstantAirflowAlert,
+        lambda d: d.state.constant_airflow_alert,
         device_class=BinarySensorDeviceClass.PROBLEM,
-        available_fn=lambda d: d.extendedSupported,
+        available_fn=lambda d: d.state.extended_supported,
     ),
-    _diagnostic("deviceEnabled", "Device Enabled", lambda d: d.DeviceEnabled),
+    _diagnostic("deviceEnabled", "Device Enabled", lambda d: d.state.device_enabled),
     _diagnostic(
         "torConnected",
         "Post Heater Module Connected",
-        lambda d: d.TorConnected,
-        available_fn=lambda d: d.extendedSupported,
+        lambda d: d.state.tor_connected,
+        available_fn=lambda d: d.state.extended_supported,
     ),
     _diagnostic(
         "cfLimiterActive",
         "Constant Flow Limiter Active",
-        lambda d: d.CfLimiterActive,
-        exists_fn=lambda d: d.cfSupported,
-        available_fn=lambda d: d.cfSupported,
+        lambda d: d.state.cf_limiter_active,
+        exists_fn=lambda d: d.state.cf_supported,
+        available_fn=lambda d: d.state.cf_supported,
     ),
 )
 
@@ -143,7 +143,7 @@ class EasyControls3BinarySensor(EasyControls3BaseEntity, BinarySensorEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def is_on(self) -> bool | None:

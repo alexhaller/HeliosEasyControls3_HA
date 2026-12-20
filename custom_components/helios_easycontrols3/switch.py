@@ -18,7 +18,7 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 1
 
@@ -34,7 +34,7 @@ class EasyControls3SwitchDescription(SwitchEntityDescription):
 
 
 def _has_co2_sensor(device: EasyControls3Instance) -> bool:
-    return device.co2SensorCount > 0
+    return device.state.co2_sensor_count > 0
 
 
 SWITCHES: tuple[EasyControls3SwitchDescription, ...] = (
@@ -42,92 +42,92 @@ SWITCHES: tuple[EasyControls3SwitchDescription, ...] = (
         key="OnOffSwitch",
         name="On/Off",
         entity_category=None,
-        value_fn=lambda d: d.IsOn,
-        set_fn=lambda d, v: d.turnOffOn(requestTurnOff=not v),
+        value_fn=lambda d: d.state.is_on,
+        set_fn=lambda d, v: d.turn_off_on(request_turn_off=not v),
     ),
     EasyControls3SwitchDescription(
         key="weeklyTimerSwitch",
         name="Weekly Timer",
         icon="mdi:calendar-clock",
-        value_fn=lambda d: d.WeeklyTimerEnabled,
-        set_fn=lambda d, v: d.setWeeklyTimerEnabled(v),
+        value_fn=lambda d: d.state.weekly_timer_enabled,
+        set_fn=lambda d, v: d.set_weekly_timer_enabled(v),
     ),
     EasyControls3SwitchDescription(
         key="FilterReminderEnabled",
         name="Filter Reminder",
         icon="mdi:bell-outline",
-        value_fn=lambda d: d.FilterReminderEnabled,
-        set_fn=lambda d, v: d.setFilterReminderEnabled(v),
+        value_fn=lambda d: d.state.filter_reminder_enabled,
+        set_fn=lambda d, v: d.set_filter_reminder_enabled(v),
     ),
     EasyControls3SwitchDescription(
         key="rhControlHome",
         name="RH Control Home",
-        value_fn=lambda d: d.RhControlHome,
-        set_fn=lambda d, v: d.setRhControlHome(v),
+        value_fn=lambda d: d.state.rh_control_home,
+        set_fn=lambda d, v: d.set_rh_control_home(v),
     ),
     EasyControls3SwitchDescription(
         key="rhControlAway",
         name="RH Control Away",
-        value_fn=lambda d: d.RhControlAway,
-        set_fn=lambda d, v: d.setRhControlAway(v),
+        value_fn=lambda d: d.state.rh_control_away,
+        set_fn=lambda d, v: d.set_rh_control_away(v),
     ),
     EasyControls3SwitchDescription(
         key="rhControlBoost",
         name="RH Control Intensive",
-        value_fn=lambda d: d.RhControlBoost,
-        set_fn=lambda d, v: d.setRhControlBoost(v),
+        value_fn=lambda d: d.state.rh_control_boost,
+        set_fn=lambda d, v: d.set_rh_control_boost(v),
     ),
     EasyControls3SwitchDescription(
         key="bypassSetting",
         name="Bypass",
-        value_fn=lambda d: d.BypassSetting,
-        set_fn=lambda d, v: d.setBypassSetting(v),
+        value_fn=lambda d: d.state.bypass_setting,
+        set_fn=lambda d, v: d.set_bypass_setting(v),
     ),
     EasyControls3SwitchDescription(
         key="steplessBypass",
         name="Stepless Bypass",
-        value_fn=lambda d: d.SteplessBypass,
-        set_fn=lambda d, v: d.setSteplessBypass(v),
+        value_fn=lambda d: d.state.stepless_bypass,
+        set_fn=lambda d, v: d.set_stepless_bypass(v),
     ),
     EasyControls3SwitchDescription(
         key="coolHeatRecovery",
         name="Cool Recovery",
-        value_fn=lambda d: d.CoolHeatRecovery,
-        set_fn=lambda d, v: d.setCoolHeatRecovery(v),
+        value_fn=lambda d: d.state.cool_heat_recovery,
+        set_fn=lambda d, v: d.set_cool_heat_recovery(v),
     ),
     EasyControls3SwitchDescription(
         key="extraEnabled",
         name="Extra Mode Enabled",
-        value_fn=lambda d: d.ExtraEnabled,
-        set_fn=lambda d, v: d.setExtraEnabled(v),
+        value_fn=lambda d: d.state.extra_enabled,
+        set_fn=lambda d, v: d.set_extra_enabled(v),
     ),
     EasyControls3SwitchDescription(
         key="timedFunctionEnabled",
         name="Timed Function",
         icon="mdi:airplane-clock",
-        value_fn=lambda d: d.TimedFunctionEnabled,
-        set_fn=lambda d, v: d.setTimedFunctionEnabled(v),
-        available_fn=lambda d: d.extendedSupported,
+        value_fn=lambda d: d.state.timed_function_enabled,
+        set_fn=lambda d, v: d.set_timed_function_enabled(v),
+        available_fn=lambda d: d.state.extended_supported,
     ),
     EasyControls3SwitchDescription(
         key="co2ControlHome",
         name="CO2 Control Home",
-        value_fn=lambda d: d.Co2ControlHome,
-        set_fn=lambda d, v: d.setCo2ControlHome(v),
+        value_fn=lambda d: d.state.co2_control_home,
+        set_fn=lambda d, v: d.set_co2_control_home(v),
         exists_fn=_has_co2_sensor,
     ),
     EasyControls3SwitchDescription(
         key="co2ControlAway",
         name="CO2 Control Away",
-        value_fn=lambda d: d.Co2ControlAway,
-        set_fn=lambda d, v: d.setCo2ControlAway(v),
+        value_fn=lambda d: d.state.co2_control_away,
+        set_fn=lambda d, v: d.set_co2_control_away(v),
         exists_fn=_has_co2_sensor,
     ),
     EasyControls3SwitchDescription(
         key="co2ControlBoost",
         name="CO2 Control Intensive",
-        value_fn=lambda d: d.Co2ControlBoost,
-        set_fn=lambda d, v: d.setCo2ControlBoost(v),
+        value_fn=lambda d: d.state.co2_control_boost,
+        set_fn=lambda d, v: d.set_co2_control_boost(v),
         exists_fn=_has_co2_sensor,
     ),
 )
@@ -158,7 +158,7 @@ class EasyControls3Switch(EasyControls3BaseEntity, SwitchEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def is_on(self) -> bool | None:

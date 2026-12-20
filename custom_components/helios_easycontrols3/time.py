@@ -14,7 +14,7 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 1
 
@@ -30,20 +30,20 @@ TIMES: tuple[EasyControls3TimeDescription, ...] = (
     EasyControls3TimeDescription(
         key="intensiveDuration",
         name="Intensive Mode Duration",
-        value_fn=lambda d: d.IntensivDuration,
-        set_fn=lambda d, v: d.setIntensiveDuration(v),
+        value_fn=lambda d: d.state.intensive_duration,
+        set_fn=lambda d, v: d.set_intensive_duration(v),
     ),
     EasyControls3TimeDescription(
         key="extraModeDuration",
         name="Extra Mode Duration",
-        value_fn=lambda d: d.ExtraModeDuration,
-        set_fn=lambda d, v: d.setExtraModeDuration(v),
+        value_fn=lambda d: d.state.extra_mode_duration,
+        set_fn=lambda d, v: d.set_extra_mode_duration(v),
     ),
     EasyControls3TimeDescription(
         key="individualModeDuration",
         name="Individual Mode Duration",
-        value_fn=lambda d: d.IndividualModeDuration,
-        set_fn=lambda d, v: d.setIndividualModeDuration(v),
+        value_fn=lambda d: d.state.individual_mode_duration,
+        set_fn=lambda d, v: d.set_individual_mode_duration(v),
     ),
 )
 
@@ -69,7 +69,7 @@ class EasyControls3Time(EasyControls3BaseEntity, TimeEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def native_value(self) -> time | None:

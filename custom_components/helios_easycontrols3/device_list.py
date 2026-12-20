@@ -1,7 +1,6 @@
-# ruff: noqa: N999 -- module/package names are fixed by the HA domain and the upstream project
 from __future__ import annotations
 
-deviceInfo = {
+DEVICE_INFO = {
     "device_model_data": [
         "unknown",
         "Vallox 096 MV",
@@ -171,6 +170,6 @@ deviceInfo = {
 
 # Type codes beyond device_type_data, confirmed from units in the field. Kept
 # apart so the codes in between stay unknown and are still reported.
-extraDeviceTypes: dict[int, str] = {
+EXTRA_DEVICE_TYPES: dict[int, str] = {
     107: "40055-005",  # KWL 500 W ET R, issue #3
 }

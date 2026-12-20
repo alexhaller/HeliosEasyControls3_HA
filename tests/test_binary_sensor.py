@@ -23,17 +23,17 @@ DESCRIPTIONS = {description.key: description for description in BINARY_SENSORS}
 
 # Description key -> device property the binary sensor passes through
 PROPERTIES = {
-    "Defrosting": "Defrosting",
-    "EmergencyStop": "EmergencyStopActivated",
-    "BypassOpen": "BypassOpen",
-    "ioError": "IoError",
-    "ioHeater": "IoHeater",
-    "ioExtraHeater": "IoExtraHeater",
-    "limpMode": "LimpMode",
-    "constantAirflowAlert": "ConstantAirflowAlert",
-    "deviceEnabled": "DeviceEnabled",
-    "torConnected": "TorConnected",
-    "cfLimiterActive": "CfLimiterActive",
+    "Defrosting": "defrosting",
+    "EmergencyStop": "emergency_stop_activated",
+    "BypassOpen": "bypass_open",
+    "ioError": "io_error",
+    "ioHeater": "io_heater",
+    "ioExtraHeater": "io_extra_heater",
+    "limpMode": "limp_mode",
+    "constantAirflowAlert": "constant_airflow_alert",
+    "deviceEnabled": "device_enabled",
+    "torConnected": "tor_connected",
+    "cfLimiterActive": "cf_limiter_active",
 }
 
 
@@ -49,7 +49,7 @@ def test_state_follows_the_device_property(key: str, prop: str) -> None:
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     for value in (True, False, None):
-        setattr(device, prop, value)
+        setattr(device.state, prop, value)
         assert entity.is_on is value
 
 

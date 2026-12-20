@@ -14,10 +14,10 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.helios_easycontrols3.const import DOMAIN
-from custom_components.helios_easycontrols3.EasyControls3Instance import (
+from custom_components.helios_easycontrols3.easycontrols3_instance import (
     EasyControls3Instance,
 )
-from custom_components.helios_easycontrols3.KWLStates import KWLState
+from custom_components.helios_easycontrols3.kwl_states import KWLState
 
 from .conftest import HOST, SERIAL, set_state
 
@@ -38,7 +38,7 @@ def polls() -> Generator[list[None]]:
         )
         polls.append(None)
 
-    with patch.object(EasyControls3Instance, "readCurrentData", read):
+    with patch.object(EasyControls3Instance, "read_current_data", read):
         yield polls
 
 
@@ -50,7 +50,7 @@ def polls() -> Generator[list[None]]:
             "atHomeFanSpeed",
             "set_value",
             {"value": 55},
-            "setFanSpeed",
+            "set_fan_speed",
             (55, KWLState.AtHome),
             {},
         ),
@@ -59,7 +59,7 @@ def polls() -> Generator[list[None]]:
             "homeAirTempTarget",
             "set_value",
             {"value": 21},
-            "setHomeAirTempTarget",
+            "set_home_air_temp_target",
             (21.0,),
             {},
         ),
@@ -68,16 +68,16 @@ def polls() -> Generator[list[None]]:
             "OnOffSwitch",
             "turn_off",
             {},
-            "turnOffOn",
+            "turn_off_on",
             (),
-            {"requestTurnOff": True},
+            {"request_turn_off": True},
         ),
         (
             "switch",
             "weeklyTimerSwitch",
             "turn_on",
             {},
-            "setWeeklyTimerEnabled",
+            "set_weekly_timer_enabled",
             (True,),
             {},
         ),
@@ -86,7 +86,7 @@ def polls() -> Generator[list[None]]:
             "State",
             "select_option",
             {"option": "Away"},
-            "switchMode",
+            "switch_mode",
             (KWLState.Away,),
             {},
         ),
@@ -95,7 +95,7 @@ def polls() -> Generator[list[None]]:
             "TempControlMode",
             "select_option",
             {"option": "Extract"},
-            "setSupplyHeatingAdjustMode",
+            "set_supply_heating_adjust_mode",
             (1,),
             {},
         ),
@@ -104,7 +104,7 @@ def polls() -> Generator[list[None]]:
             "intensiveDuration",
             "set_value",
             {"time": "01:30:00"},
-            "setIntensiveDuration",
+            "set_intensive_duration",
             (datetime.time(1, 30),),
             {},
         ),
@@ -113,7 +113,7 @@ def polls() -> Generator[list[None]]:
             "timedFunctionStart",
             "set_value",
             {"date": "2027-01-02"},
-            "setTimedFunctionStart",
+            "set_timed_function_start",
             (datetime.date(2027, 1, 2),),
             {},
         ),

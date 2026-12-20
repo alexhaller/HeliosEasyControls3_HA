@@ -229,8 +229,8 @@ out-of-range value, never as success.
 | 12–13 | 0x0C–0x0D | 12–13 | A_CYC_APPL_SW_SIZE_0..1 | ❌ not read | Application SW size |
 | 14 | 0x0E | 14 | A_CYC_SERIAL_NUMBER_MSW | ✅ read | High word of serial number |
 | 15 | 0x0F | 15 | A_CYC_SERIAL_NUMBER_LSW | ✅ read | Low word of serial number |
-| 16 | 0x10 | 16 | A_CYC_MACHINE_TYPE | ✅ read | Device type index (deviceList lookup) |
-| 17 | 0x11 | 17 | A_CYC_MACHINE_MODEL | ✅ read | Device model index (deviceList lookup) |
+| 16 | 0x10 | 16 | A_CYC_MACHINE_TYPE | ✅ read | Device type index (`device_list.py` lookup) |
+| 17 | 0x11 | 17 | A_CYC_MACHINE_MODEL | ✅ read | Device model index (`device_list.py` lookup) |
 | 18 | 0x12 | 18 | A_CYC_MASTER_PASSWORD | ❌ not read | — |
 | 19–24 | — | 19–24 | A_CYC_CONFIGURATION_* | ❌ not read | Configuration flags/checksum |
 | 26 | 0x1A | 26 | A_CYC_NO_HANDEDNESS | ❌ not read | Device orientation: 0=symmetric, 1=right, 2=left |

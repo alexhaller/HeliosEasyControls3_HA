@@ -21,19 +21,19 @@ DESCRIPTIONS = {description.key: description for description in SWITCHES}
 
 # Description key -> (device property read, device method called with the new state)
 SETTINGS = {
-    "weeklyTimerSwitch": ("WeeklyTimerEnabled", "setWeeklyTimerEnabled"),
-    "FilterReminderEnabled": ("FilterReminderEnabled", "setFilterReminderEnabled"),
-    "rhControlHome": ("RhControlHome", "setRhControlHome"),
-    "rhControlAway": ("RhControlAway", "setRhControlAway"),
-    "rhControlBoost": ("RhControlBoost", "setRhControlBoost"),
-    "bypassSetting": ("BypassSetting", "setBypassSetting"),
-    "steplessBypass": ("SteplessBypass", "setSteplessBypass"),
-    "coolHeatRecovery": ("CoolHeatRecovery", "setCoolHeatRecovery"),
-    "extraEnabled": ("ExtraEnabled", "setExtraEnabled"),
-    "timedFunctionEnabled": ("TimedFunctionEnabled", "setTimedFunctionEnabled"),
-    "co2ControlHome": ("Co2ControlHome", "setCo2ControlHome"),
-    "co2ControlAway": ("Co2ControlAway", "setCo2ControlAway"),
-    "co2ControlBoost": ("Co2ControlBoost", "setCo2ControlBoost"),
+    "weeklyTimerSwitch": ("weekly_timer_enabled", "set_weekly_timer_enabled"),
+    "FilterReminderEnabled": ("filter_reminder_enabled", "set_filter_reminder_enabled"),
+    "rhControlHome": ("rh_control_home", "set_rh_control_home"),
+    "rhControlAway": ("rh_control_away", "set_rh_control_away"),
+    "rhControlBoost": ("rh_control_boost", "set_rh_control_boost"),
+    "bypassSetting": ("bypass_setting", "set_bypass_setting"),
+    "steplessBypass": ("stepless_bypass", "set_stepless_bypass"),
+    "coolHeatRecovery": ("cool_heat_recovery", "set_cool_heat_recovery"),
+    "extraEnabled": ("extra_enabled", "set_extra_enabled"),
+    "timedFunctionEnabled": ("timed_function_enabled", "set_timed_function_enabled"),
+    "co2ControlHome": ("co2_control_home", "set_co2_control_home"),
+    "co2ControlAway": ("co2_control_away", "set_co2_control_away"),
+    "co2ControlBoost": ("co2_control_boost", "set_co2_control_boost"),
 }
 CO2_KEYS = {"co2ControlHome", "co2ControlAway", "co2ControlBoost"}
 
@@ -45,7 +45,7 @@ def test_every_switch_is_covered() -> None:
 
 @pytest.mark.parametrize(
     ("key", "prop"),
-    [("OnOffSwitch", "IsOn")] + [(key, prop) for key, (prop, _) in SETTINGS.items()],
+    [("OnOffSwitch", "is_on")] + [(key, prop) for key, (prop, _) in SETTINGS.items()],
 )
 def test_state_follows_the_device_property(key: str, prop: str) -> None:
     device = mock_device()
@@ -53,7 +53,7 @@ def test_state_follows_the_device_property(key: str, prop: str) -> None:
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     for value in (True, False, None):
-        setattr(device, prop, value)
+        setattr(device.state, prop, value)
         assert entity.is_on is value
 
 
@@ -86,7 +86,7 @@ async def test_on_off_switch_powers_the_unit(state: bool) -> None:
     else:
         await entity.async_turn_off()
 
-    device.turnOffOn.assert_awaited_once_with(requestTurnOff=not state)
+    device.turn_off_on.assert_awaited_once_with(request_turn_off=not state)
     coordinator.async_request_refresh.assert_awaited_once_with()
 
 

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from custom_components.helios_easycontrols3 import EasyControls3Coordinator, number
-from custom_components.helios_easycontrols3.KWLStates import KWLState
+from custom_components.helios_easycontrols3.kwl_states import KWLState
 from custom_components.helios_easycontrols3.number import (
     CONSTANT_FLOW_NUMBERS,
     NUMBERS,
@@ -31,52 +31,76 @@ DESCRIPTIONS = {description.key: description for description in NUMBERS}
 # Description key -> (device property read, device method written, the arguments
 # it gets for an entered 12.7: whole-number registers truncate, temperatures do not)
 SETTINGS: dict[str, tuple[str, str, tuple[Any, ...]]] = {
-    "atHomeFanSpeed": ("AtHomeFanSpeed", "setFanSpeed", (12, KWLState.AtHome)),
-    "awayFanSpeed": ("AwayFanSpeed", "setFanSpeed", (12, KWLState.Away)),
-    "intensivFanSpeed": ("IntensivFanSpeed", "setFanSpeed", (12, KWLState.Intensive)),
+    "atHomeFanSpeed": ("at_home_fan_speed", "set_fan_speed", (12, KWLState.AtHome)),
+    "awayFanSpeed": ("away_fan_speed", "set_fan_speed", (12, KWLState.Away)),
+    "intensivFanSpeed": (
+        "intensive_fan_speed",
+        "set_fan_speed",
+        (12, KWLState.Intensive),
+    ),
     "individualExtractFanSpeed": (
-        "IndividualExtractFanSpeed",
-        "setIndividualExtractFanSpeed",
+        "individual_extract_fan_speed",
+        "set_individual_extract_fan_speed",
         (12,),
     ),
     "individualSupplyFanSpeed": (
-        "IndividualSupplyFanSpeed",
-        "setIndividualSupplyFanSpeed",
+        "individual_supply_fan_speed",
+        "set_individual_supply_fan_speed",
         (12,),
     ),
-    "extraExtractFanSpeed": ("ExtraExtractFanSpeed", "setExtraExtractFanSpeed", (12,)),
-    "extraSupplyFanSpeed": ("ExtraSupplyFanSpeed", "setExtraSupplyFanSpeed", (12,)),
-    "homeAirTempTarget": ("HomeAirTempTarget", "setHomeAirTempTarget", (12.7,)),
-    "awayAirTempTarget": ("AwayAirTempTarget", "setAwayAirTempTarget", (12.7,)),
-    "boostAirTempTarget": ("BoostAirTempTarget", "setBoostAirTempTarget", (12.7,)),
-    "extraAirTempTarget": ("ExtraAirTempTarget", "setExtraAirTempTarget", (12.7,)),
+    "extraExtractFanSpeed": (
+        "extra_extract_fan_speed",
+        "set_extra_extract_fan_speed",
+        (12,),
+    ),
+    "extraSupplyFanSpeed": (
+        "extra_supply_fan_speed",
+        "set_extra_supply_fan_speed",
+        (12,),
+    ),
+    "homeAirTempTarget": ("home_air_temp_target", "set_home_air_temp_target", (12.7,)),
+    "awayAirTempTarget": ("away_air_temp_target", "set_away_air_temp_target", (12.7,)),
+    "boostAirTempTarget": (
+        "boost_air_temp_target",
+        "set_boost_air_temp_target",
+        (12.7,),
+    ),
+    "extraAirTempTarget": (
+        "extra_air_temp_target",
+        "set_extra_air_temp_target",
+        (12.7,),
+    ),
     "individualAirTempTarget": (
-        "IndividualAirTempTarget",
-        "setIndividualAirTempTarget",
+        "individual_air_temp_target",
+        "set_individual_air_temp_target",
         (12.7,),
     ),
-    "maxRH": ("maxRH", "setMaxRH", (12,)),
-    "maxCO2": ("maxCO2", "setMaxCO2", (12,)),
-    "extractFanBalance": ("extractFanBalance", "setExtractFanBalance", (12,)),
-    "supplyFanBalance": ("supplyFanBalance", "setSupplyFanBalance", (12,)),
-    "maxFanSpeedExtract": ("maxFanSpeedExtract", "setMaxFanSpeedExtract", (12,)),
-    "maxFanSpeedSupply": ("maxFanSpeedSupply", "setMaxFanSpeedSupply", (12,)),
+    "maxRH": ("max_rh", "set_max_rh", (12,)),
+    "maxCO2": ("max_co2", "set_max_co2", (12,)),
+    "extractFanBalance": ("extract_fan_balance", "set_extract_fan_balance", (12,)),
+    "supplyFanBalance": ("supply_fan_balance", "set_supply_fan_balance", (12,)),
+    "maxFanSpeedExtract": ("max_fan_speed_extract", "set_max_fan_speed_extract", (12,)),
+    "maxFanSpeedSupply": ("max_fan_speed_supply", "set_max_fan_speed_supply", (12,)),
     "postHeaterWinterSetpoint": (
-        "postHeaterWinterSetpoint",
-        "setPostHeaterWinterSetpoint",
+        "post_heater_winter_setpoint",
+        "set_post_heater_winter_setpoint",
         (12.7,),
     ),
-    "mlvSupplyLowerLimit": ("mlvSupplyLowerLimit", "setMlvSupplyLowerLimit", (12.7,)),
+    "mlvSupplyLowerLimit": (
+        "mlv_supply_lower_limit",
+        "set_mlv_supply_lower_limit",
+        (12.7,),
+    ),
     "supplyAirDefrostTemp": (
-        "supplyAirDefrostTemp",
-        "setSupplyAirDefrostTemp",
+        "supply_air_defrost_temp",
+        "set_supply_air_defrost_temp",
         (12.7,),
     ),
-    "mlvSummerSetpoint": ("mlvSummerSetpoint", "setMlvSummerSetpoint", (12.7,)),
-    "mlvWinterSetpoint": ("mlvWinterSetpoint", "setMlvWinterSetpoint", (12.7,)),
+    "mlvSummerSetpoint": ("mlv_summer_setpoint", "set_mlv_summer_setpoint", (12.7,)),
+    "mlvWinterSetpoint": ("mlv_winter_setpoint", "set_mlv_winter_setpoint", (12.7,)),
     "filterReminderAutoTime": (
-        "filterReminderAutoTime",
-        "setFilterReminderAutoTime",
+        "filter_reminder_auto_time",
+        "set_filter_reminder_auto_time",
         (12,),
     ),
 }
@@ -103,7 +127,7 @@ def test_state_follows_the_device_property(key: str) -> None:
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     for value in (17, None):
-        setattr(device, SETTINGS[key][0], value)
+        setattr(device.state, SETTINGS[key][0], value)
         assert entity.native_value == value
 
 
@@ -158,7 +182,7 @@ async def test_all_constant_flow_numbers_follow_unit_changes() -> None:
         "boost_supply",
         "boost_extract",
     )
-    ids = [f"{coordinator.data.serialNR}_cfBaseAirflow_{key}" for key in keys]
+    ids = [f"{coordinator.data.state.serial_nr}_cfBaseAirflow_{key}" for key in keys]
     for code, unit in ((0, "L/s"), (1, "m³/h"), (2, "%"), (256, None), (0, "L/s")):
         data = bytearray(_frame())
         data[400:402] = code.to_bytes(2, "big")
@@ -166,7 +190,7 @@ async def test_all_constant_flow_numbers_follow_unit_changes() -> None:
             data[(282 + index) * 2 : (283 + index) * 2] = (30 + index).to_bytes(
                 2, "big"
             )
-        coordinator.data._parseData(bytes(data))
+        coordinator.data._parse_data(bytes(data))
         assert [entity.native_unit_of_measurement for entity in entities] == [unit] * 6
         assert [entity.native_value for entity in entities] == list(range(30, 36))
         assert [entity.unique_id for entity in entities] == ids
@@ -177,9 +201,9 @@ async def test_all_constant_flow_numbers_follow_unit_changes() -> None:
     assert all(entity.native_unit_of_measurement is None for entity in entities)
 
     for data in (_frame((1, 0, 9)), _frame(markers={**MARKERS, 281: 17})):
-        coordinator.data._parseData(_frame())
+        coordinator.data._parse_data(_frame())
         assert all(entity.native_unit_of_measurement == "L/s" for entity in entities)
-        coordinator.data._parseData(data)
+        coordinator.data._parse_data(data)
         assert all(entity.native_unit_of_measurement is None for entity in entities)
 
 
@@ -188,7 +212,7 @@ async def test_constant_flow_writes_still_use_raw_values(unit: int) -> None:
     coordinator, entities = await _cf_entities()
     data = bytearray(_frame())
     data[400:402] = unit.to_bytes(2, "big")
-    coordinator.data._parseData(bytes(data))
+    coordinator.data._parse_data(bytes(data))
     coordinator.data._set_int = AsyncMock()
     for index, entity in enumerate(entities):
         await entity.async_set_native_value(42)
@@ -227,7 +251,7 @@ async def test_constant_flow_numbers_unavailable_once_unsupported() -> None:
     coordinator.last_update_success = True
     assert all(entity.available for entity in entities)
 
-    coordinator.data._parseData(_frame((1, 0, 9)))
+    coordinator.data._parse_data(_frame((1, 0, 9)))
 
     assert not any(entity.available for entity in entities)
     assert all(entity.native_value is None for entity in entities)

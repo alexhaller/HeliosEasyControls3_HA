@@ -6,12 +6,12 @@ import pytest
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.helios_easycontrols3 import EasyControls3Coordinator
-from custom_components.helios_easycontrols3.EasyControls3Instance import WriteRejected
+from custom_components.helios_easycontrols3.easycontrols3_instance import WriteRejected
 from custom_components.helios_easycontrols3.fan import (
     VentilationFan,
     async_setup_entry,
 )
-from custom_components.helios_easycontrols3.KWLStates import KWLState
+from custom_components.helios_easycontrols3.kwl_states import KWLState
 
 from .conftest import set_state
 from .test_device import _frame, _parsed
@@ -23,9 +23,9 @@ async def _fan(
     coordinator = MagicMock(spec=EasyControls3Coordinator)
     device = _parsed(_frame())
     set_state(device, kwl_state=state, is_on=on, current_fan_speed=speed)
-    device.turnOffOn = AsyncMock()
-    device.switchMode = AsyncMock()
-    device.setFanSpeed = AsyncMock()
+    device.turn_off_on = AsyncMock()
+    device.switch_mode = AsyncMock()
+    device.set_fan_speed = AsyncMock()
     coordinator.data = device
     coordinator.async_request_refresh = AsyncMock()
     hass = MagicMock()
@@ -59,7 +59,7 @@ async def test_percentage_sets_the_speed_of_the_active_mode() -> None:
 
     await fan.async_set_percentage(55)
 
-    coordinator.data.setFanSpeed.assert_awaited_once_with(55, KWLState.Away)
+    coordinator.data.set_fan_speed.assert_awaited_once_with(55, KWLState.Away)
     coordinator.async_request_refresh.assert_awaited()
 
 
@@ -68,8 +68,8 @@ async def test_zero_percent_switches_the_unit_off() -> None:
 
     await fan.async_set_percentage(0)
 
-    coordinator.data.turnOffOn.assert_awaited_once_with(requestTurnOff=True)
-    coordinator.data.setFanSpeed.assert_not_awaited()
+    coordinator.data.turn_off_on.assert_awaited_once_with(request_turn_off=True)
+    coordinator.data.set_fan_speed.assert_not_awaited()
 
 
 async def test_individual_mode_speed_is_not_a_single_value() -> None:
@@ -85,7 +85,7 @@ async def test_preset_mode_switches_the_mode() -> None:
 
     await fan.async_set_preset_mode("Intensive")
 
-    coordinator.data.switchMode.assert_awaited_once_with(KWLState.Intensive)
+    coordinator.data.switch_mode.assert_awaited_once_with(KWLState.Intensive)
 
 
 async def test_turn_on_powers_up_then_applies_mode_and_speed() -> None:
@@ -94,9 +94,9 @@ async def test_turn_on_powers_up_then_applies_mode_and_speed() -> None:
 
     await fan.async_turn_on(percentage=60, preset_mode="Away")
 
-    device.turnOffOn.assert_awaited_once_with(requestTurnOff=False)
-    device.switchMode.assert_awaited_once_with(KWLState.Away)
-    device.setFanSpeed.assert_awaited_once_with(60, KWLState.Away)
+    device.turn_off_on.assert_awaited_once_with(request_turn_off=False)
+    device.switch_mode.assert_awaited_once_with(KWLState.Away)
+    device.set_fan_speed.assert_awaited_once_with(60, KWLState.Away)
 
 
 async def test_turn_on_a_running_unit_changes_nothing_else() -> None:
@@ -104,9 +104,9 @@ async def test_turn_on_a_running_unit_changes_nothing_else() -> None:
 
     await fan.async_turn_on()
 
-    coordinator.data.turnOffOn.assert_not_awaited()
-    coordinator.data.switchMode.assert_not_awaited()
-    coordinator.data.setFanSpeed.assert_not_awaited()
+    coordinator.data.turn_off_on.assert_not_awaited()
+    coordinator.data.switch_mode.assert_not_awaited()
+    coordinator.data.set_fan_speed.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -123,9 +123,9 @@ async def test_turn_on_rejects_an_individual_speed_before_writing(
         await fan.async_turn_on(percentage=60, preset_mode=preset_mode)
 
     assert excinfo.value.translation_key == "individual_fan_speed"
-    device.turnOffOn.assert_not_awaited()
-    device.switchMode.assert_not_awaited()
-    device.setFanSpeed.assert_not_awaited()
+    device.turn_off_on.assert_not_awaited()
+    device.switch_mode.assert_not_awaited()
+    device.set_fan_speed.assert_not_awaited()
     coordinator.async_request_refresh.assert_not_awaited()
 
 
@@ -134,20 +134,20 @@ async def test_turn_on_to_individual_mode_without_a_speed() -> None:
 
     await fan.async_turn_on(preset_mode="Individual")
 
-    coordinator.data.turnOffOn.assert_awaited_once_with(requestTurnOff=False)
-    coordinator.data.switchMode.assert_awaited_once_with(KWLState.Individual)
-    coordinator.data.setFanSpeed.assert_not_awaited()
+    coordinator.data.turn_off_on.assert_awaited_once_with(request_turn_off=False)
+    coordinator.data.switch_mode.assert_awaited_once_with(KWLState.Individual)
+    coordinator.data.set_fan_speed.assert_not_awaited()
 
 
 async def test_turn_on_refreshes_after_a_failed_write() -> None:
     """The unit was powered up before the mode switch failed: show that."""
     coordinator, fan = await _fan(on=False)
     device = coordinator.data
-    device.switchMode.side_effect = WriteRejected("rejected")
+    device.switch_mode.side_effect = WriteRejected("rejected")
 
     with pytest.raises(WriteRejected):
         await fan.async_turn_on(percentage=60, preset_mode="Away")
 
-    device.turnOffOn.assert_awaited_once_with(requestTurnOff=False)
-    device.setFanSpeed.assert_not_awaited()
+    device.turn_off_on.assert_awaited_once_with(request_turn_off=False)
+    device.set_fan_speed.assert_not_awaited()
     coordinator.async_request_refresh.assert_awaited_once_with()

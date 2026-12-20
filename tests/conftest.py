@@ -11,7 +11,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.helios_easycontrols3 import EasyControls3Coordinator
-from custom_components.helios_easycontrols3.EasyControls3Instance import (
+from custom_components.helios_easycontrols3.easycontrols3_instance import (
+    DeviceState,
     EasyControls3Instance,
 )
 
@@ -29,7 +30,7 @@ def mock_unit() -> Generator[None]:
         )
 
     with (
-        patch.object(EasyControls3Instance, "readCurrentData", read),
+        patch.object(EasyControls3Instance, "read_current_data", read),
         patch.object(EasyControls3Instance, "test_connection", return_value=True),
     ):
         yield
@@ -50,7 +51,8 @@ def set_slot(device: EasyControls3Instance, field: str, index: int, value: Any) 
 def mock_device() -> MagicMock:
     """A device whose properties are set per test and whose writes are recorded."""
     device = MagicMock(spec=EasyControls3Instance)
-    device.serialNR = SERIAL
+    device.state = MagicMock(spec=DeviceState)
+    device.state.serial_nr = SERIAL
     return device
 
 

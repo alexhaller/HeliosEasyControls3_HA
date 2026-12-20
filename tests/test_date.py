@@ -23,8 +23,8 @@ DESCRIPTIONS = {description.key: description for description in DATES}
 
 # Description key -> (device property read, device method written)
 TIMED_FUNCTION = {
-    "timedFunctionStart": ("TimedFunctionStart", "setTimedFunctionStart"),
-    "timedFunctionEnd": ("TimedFunctionEnd", "setTimedFunctionEnd"),
+    "timedFunctionStart": ("timed_function_start", "set_timed_function_start"),
+    "timedFunctionEnd": ("timed_function_end", "set_timed_function_end"),
 }
 
 
@@ -47,7 +47,7 @@ def test_state_follows_the_device_property(key: str) -> None:
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     for value in (datetime.date(2027, 1, 2), None):
-        setattr(device, TIMED_FUNCTION[key][0], value)
+        setattr(device.state, TIMED_FUNCTION[key][0], value)
         assert entity.native_value == value
 
 

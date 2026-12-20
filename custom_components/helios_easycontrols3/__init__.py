@@ -21,7 +21,7 @@ from homeassistant.helpers.update_coordinator import (
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .const import DOMAIN, LEGACY_DOMAIN
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 type EasyControls3Coordinator = DataUpdateCoordinator[EasyControls3Instance]
 type EasyControls3ConfigEntry = ConfigEntry[EasyControls3Coordinator]
@@ -127,7 +127,7 @@ async def async_setup_entry(
 
     async def _async_update_data() -> EasyControls3Instance:
         try:
-            await device.readCurrentData()
+            await device.read_current_data()
         except Exception as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
@@ -172,9 +172,9 @@ class EasyControls3BaseEntity(CoordinatorEntity[EasyControls3Coordinator]):
     @property
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(
-            identifiers={(DOMAIN, str(self._device.serialNR))},
-            name=self._device.deviceModel,
+            identifiers={(DOMAIN, str(self._device.state.serial_nr))},
+            name=self._device.state.device_model,
             manufacturer="Helios",
-            model=self._device.deviceType,
-            sw_version=self._device.firmwareVersion,
+            model=self._device.state.device_type,
+            sw_version=self._device.state.sw_version,
         )

@@ -26,7 +26,7 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 0
 
@@ -185,7 +185,9 @@ def _extended(
     key: str, name: str, value_fn: Callable[[EasyControls3Instance], int | None]
 ) -> EasyControls3SensorDescription:
     """Diagnostic value of the extended block, which not every reply carries."""
-    return _diagnostic(key, name, value_fn, available_fn=lambda d: d.extendedSupported)
+    return _diagnostic(
+        key, name, value_fn, available_fn=lambda d: d.state.extended_supported
+    )
 
 
 def _constant_flow(
@@ -195,17 +197,17 @@ def _constant_flow(
         key,
         name,
         value_fn,
-        exists_fn=lambda d: d.cfSupported,
-        available_fn=lambda d: d.cfSupported,
+        exists_fn=lambda d: d.state.cf_supported,
+        available_fn=lambda d: d.state.cf_supported,
     )
 
 
 def _rh_sensor(index: int) -> EasyControls3SensorDescription:
     def value(device: EasyControls3Instance) -> int | None:
-        return device.rhSensor(index)
+        return device.state.rh_sensors[index]
 
     def reports(device: EasyControls3Instance) -> bool:
-        return device.rhSensor(index) is not None
+        return device.state.rh_sensors[index] is not None
 
     return _humidity(
         f"rhSensor_{index}",
@@ -221,7 +223,7 @@ def _co2_sensor(index: int) -> EasyControls3SensorDescription:
         f"co2Sensor_{index}",
         f"CO2 Sensor {index}",
         SensorDeviceClass.CO2,
-        lambda d: d.co2Sensor(index),
+        lambda d: d.state.co2_sensors[index],
     )
 
 
@@ -230,19 +232,19 @@ def _voc_sensor(index: int) -> EasyControls3SensorDescription:
         f"vocSensor_{index}",
         f"VOC Sensor {index}",
         SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS_PARTS,
-        lambda d: d.vocSensor(index),
+        lambda d: d.state.voc_sensors[index],
     )
 
 
 def _cell_state(device: EasyControls3Instance) -> str | None:
-    state = device.CellState
+    state = device.state.cell_state
     return state.name if state is not None else None
 
 
 def _heat_recovery_efficiency(device: EasyControls3Instance) -> float | None:
-    supply = device.SupplyTemperature
-    outside = device.OutsideTemperature
-    indoor = device.IndoorTemperature
+    supply = device.state.supply_temperature
+    outside = device.state.outside_temperature
+    indoor = device.state.indoor_temperature
     if supply is None or outside is None or indoor is None:
         return None
     denominator = indoor - outside
@@ -253,18 +255,22 @@ def _heat_recovery_efficiency(device: EasyControls3Instance) -> float | None:
 
 SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     _temperature(
-        "OutsideTemperature", "Outside Temperature", lambda d: d.OutsideTemperature
+        "OutsideTemperature",
+        "Outside Temperature",
+        lambda d: d.state.outside_temperature,
     ),
     _temperature(
-        "SupplyTemperature", "Supply Temperature", lambda d: d.SupplyTemperature
+        "SupplyTemperature", "Supply Temperature", lambda d: d.state.supply_temperature
     ),
     _temperature(
-        "IndoorTemperature", "Indoor Temperature", lambda d: d.IndoorTemperature
+        "IndoorTemperature", "Indoor Temperature", lambda d: d.state.indoor_temperature
     ),
     _temperature(
-        "ExhaustTemperature", "Exhaust Temperature", lambda d: d.ExhaustTemperature
+        "ExhaustTemperature",
+        "Exhaust Temperature",
+        lambda d: d.state.exhaust_temperature,
     ),
-    _humidity("AirRH", "Air Relative Humidity", lambda d: d.AirRH),
+    _humidity("AirRH", "Air Relative Humidity", lambda d: d.state.air_rh),
     EasyControls3SensorDescription(
         key="CurrentFanSpeed",
         name="Current Fan Speed",
@@ -272,10 +278,10 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        value_fn=lambda d: d.CurrentFanSpeed,
+        value_fn=lambda d: d.state.current_fan_speed,
     ),
-    _fan_rpm("ExtractFanRPM", "Extract Fan RPM", lambda d: d.ExtractFanRPM),
-    _fan_rpm("SupplyFanRPM", "Supply Fan RPM", lambda d: d.SupplyFanRPM),
+    _fan_rpm("ExtractFanRPM", "Extract Fan RPM", lambda d: d.state.extract_fan_rpm),
+    _fan_rpm("SupplyFanRPM", "Supply Fan RPM", lambda d: d.state.supply_fan_rpm),
     EasyControls3SensorDescription(
         key="CellState",
         name="Cell State",
@@ -288,7 +294,7 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
         icon="mdi:calendar-sync-outline",
         device_class=SensorDeviceClass.DATE,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: d.filterChanged,
+        value_fn=lambda d: d.state.filter_changed,
     ),
     EasyControls3SensorDescription(
         key="filterDue",
@@ -296,7 +302,7 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
         icon="mdi:calendar-alert-outline",
         device_class=SensorDeviceClass.DATE,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: d.filterDue,
+        value_fn=lambda d: d.state.filter_due,
     ),
     EasyControls3SensorDescription(
         key="FilterRemainingDays",
@@ -307,34 +313,38 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda d: d.FilterRemainingDays,
+        value_fn=lambda d: d.state.filter_remaining_days,
     ),
     _uptime(
         "TotalUptimeYears",
         "Uptime Years Component",
         UnitOfTime.YEARS,
         SensorStateClass.TOTAL_INCREASING,
-        lambda d: d.TotalUptimeYears,
+        lambda d: d.state.total_uptime_years,
     ),
     _uptime(
         "TotalUptimeHours",
         "Uptime Hours Component",
         UnitOfTime.HOURS,
         SensorStateClass.TOTAL_INCREASING,
-        lambda d: d.TotalUptimeHours,
+        lambda d: d.state.total_uptime_hours,
     ),
     _uptime(
         "CurrentUptimeHours",
         "Current Uptime Hours",
         UnitOfTime.HOURS,
         SensorStateClass.MEASUREMENT,
-        lambda d: d.CurrentUptimeHours,
+        lambda d: d.state.current_uptime_hours,
     ),
     _sensor_count(
-        "RHSensorCount", "External RH Sensor Count", lambda d: d.rhSensorCount
+        "RHSensorCount", "External RH Sensor Count", lambda d: d.state.rh_sensor_count
     ),
-    _sensor_count("CO2SensorCount", "CO2 Sensor Count", lambda d: d.co2SensorCount),
-    _sensor_count("VOCSensorCount", "VOC Sensor Count", lambda d: d.vocSensorCount),
+    _sensor_count(
+        "CO2SensorCount", "CO2 Sensor Count", lambda d: d.state.co2_sensor_count
+    ),
+    _sensor_count(
+        "VOCSensorCount", "VOC Sensor Count", lambda d: d.state.voc_sensor_count
+    ),
     EasyControls3SensorDescription(
         key="HeatRecoveryEfficiency",
         name="Heat Recovery Efficiency",
@@ -347,74 +357,90 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     _timer_remaining(
         "ExtraTimerRemaining",
         "Extra Mode Timer Remaining",
-        lambda d: d.ExtraTimerRemaining,
+        lambda d: d.state.extra_timer_remaining,
     ),
     _timer_remaining(
         "BoostTimerRemaining",
         "Intensive Mode Timer Remaining",
-        lambda d: d.BoostTimerRemaining,
+        lambda d: d.state.boost_timer_remaining,
     ),
     _timer_remaining(
         "IndividualTimerRemaining",
         "Individual Mode Timer Remaining",
-        lambda d: d.IndividualTimerRemaining,
+        lambda d: d.state.individual_timer_remaining,
     ),
     _temperature(
         "multisensorTemp",
         "Multisensor Temperature",
-        lambda d: d.multisensorTemp,
-        exists_fn=lambda d: d.multisensorTemp is not None,
+        lambda d: d.state.multisensor_temp,
+        exists_fn=lambda d: d.state.multisensor_temp is not None,
     ),
     _humidity(
         "multisensorRH",
         "Multisensor Humidity",
-        lambda d: d.multisensorRH,
-        exists_fn=lambda d: d.multisensorRH is not None,
+        lambda d: d.state.multisensor_rh,
+        exists_fn=lambda d: d.state.multisensor_rh is not None,
     ),
-    _ppm("co2Value", "CO2 Value", SensorDeviceClass.CO2, lambda d: d.co2Value),
+    _ppm("co2Value", "CO2 Value", SensorDeviceClass.CO2, lambda d: d.state.co2_value),
     _diagnostic(
-        "ioExtractFan", "Extract Fan Output", lambda d: d.IoExtractFan, icon="mdi:fan"
+        "ioExtractFan",
+        "Extract Fan Output",
+        lambda d: d.state.io_extract_fan,
+        icon="mdi:fan",
     ),
     _diagnostic(
-        "ioSupplyFan", "Supply Fan Output", lambda d: d.IoSupplyFan, icon="mdi:fan"
+        "ioSupplyFan",
+        "Supply Fan Output",
+        lambda d: d.state.io_supply_fan,
+        icon="mdi:fan",
     ),
-    _diagnostic("rhLevel", "RH Level", lambda d: d.rhLevel),
-    _diagnostic("co2Level", "CO2 Level", lambda d: d.co2Level),
-    _diagnostic("mlvState", "MLV State", lambda d: d.MlvState),
-    _diagnostic("cloudStatus", "Cloud Status", lambda d: d.CloudStatus),
-    _extended("supplyAirflow", "Supply Airflow", lambda d: d.SupplyAirflow),
-    _extended("extractAirflow", "Extract Airflow", lambda d: d.ExtractAirflow),
+    _diagnostic("rhLevel", "RH Level", lambda d: d.state.rh_level),
+    _diagnostic("co2Level", "CO2 Level", lambda d: d.state.co2_level),
+    _diagnostic("mlvState", "MLV State", lambda d: d.state.mlv_state),
+    _diagnostic("cloudStatus", "Cloud Status", lambda d: d.state.cloud_status),
+    _extended("supplyAirflow", "Supply Airflow", lambda d: d.state.supply_airflow),
+    _extended("extractAirflow", "Extract Airflow", lambda d: d.state.extract_airflow),
     _extended(
         "condensationPrevention",
         "Condensation Prevention",
-        lambda d: d.condensationPrevention,
+        lambda d: d.state.condensation_prevention,
     ),
-    _extended("constantFanMax", "Constant Fan Max Value", lambda d: d.constantFanMax),
-    _extended("constantFanMin", "Constant Fan Min Value", lambda d: d.constantFanMin),
     _extended(
-        "constantFanBalance", "Constant Fan Balance", lambda d: d.constantFanBalance
+        "constantFanMax", "Constant Fan Max Value", lambda d: d.state.constant_fan_max
+    ),
+    _extended(
+        "constantFanMin", "Constant Fan Min Value", lambda d: d.state.constant_fan_min
+    ),
+    _extended(
+        "constantFanBalance",
+        "Constant Fan Balance",
+        lambda d: d.state.constant_fan_balance,
     ),
     _extended(
         "timedFunctionReturnMode",
         "Timed Function Return Mode",
-        lambda d: d.timedFunctionReturnMode,
+        lambda d: d.state.timed_function_return_mode,
     ),
     *(_rh_sensor(index) for index in range(6)),
     *(_co2_sensor(index) for index in range(6)),
     *(_voc_sensor(index) for index in range(4)),
     _constant_flow(
-        "measuredSupply", "Measured Supply Airflow", lambda d: d.MeasuredSupply
+        "measuredSupply", "Measured Supply Airflow", lambda d: d.state.measured_supply
     ),
     _constant_flow(
-        "measuredExtract", "Measured Extract Airflow", lambda d: d.MeasuredExtract
+        "measuredExtract",
+        "Measured Extract Airflow",
+        lambda d: d.state.measured_extract,
     ),
     _constant_flow(
-        "cfSupplyFanLoad", "Constant Flow Supply Fan Load", lambda d: d.cfSupplyFanLoad
+        "cfSupplyFanLoad",
+        "Constant Flow Supply Fan Load",
+        lambda d: d.state.cf_supply_fan_load,
     ),
     _constant_flow(
         "cfExtractFanLoad",
         "Constant Flow Extract Fan Load",
-        lambda d: d.cfExtractFanLoad,
+        lambda d: d.state.cf_extract_fan_load,
     ),
 )
 
@@ -444,7 +470,7 @@ class EasyControls3Sensor(EasyControls3BaseEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def native_value(self) -> StateType | datetime.date:

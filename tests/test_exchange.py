@@ -10,7 +10,7 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import WebSocketException
 
-from custom_components.helios_easycontrols3.EasyControls3Instance import (
+from custom_components.helios_easycontrols3.easycontrols3_instance import (
     _WRITE_OK,
     DeviceTimeout,
     EasyControls3Instance,
@@ -62,7 +62,7 @@ async def test_silent_unit_times_out(
     """Without a bound the read hangs forever; the 5 s guard fails the test then."""
     monkeypatch.setattr(module, "_EXCHANGE_TIMEOUT", 0.2, raising=False)
     with pytest.raises(DeviceTimeout) as excinfo:
-        await asyncio.wait_for(silent_unit.readCurrentData(), 5)
+        await asyncio.wait_for(silent_unit.read_current_data(), 5)
     assert excinfo.value.translation_key == "device_timeout"
 
 
@@ -72,7 +72,7 @@ async def test_timeout_releases_the_lock(
     """A stuck exchange must not leave later writes queued behind the lock."""
     monkeypatch.setattr(module, "_EXCHANGE_TIMEOUT", 0.2, raising=False)
     with pytest.raises(DeviceTimeout):
-        await asyncio.wait_for(silent_unit.readCurrentData(), 5)
+        await asyncio.wait_for(silent_unit.read_current_data(), 5)
     assert not silent_unit._lock.locked()
 
 
@@ -90,7 +90,7 @@ async def text_unit() -> AsyncGenerator[EasyControls3Instance]:
 
 async def test_text_frame_is_a_typed_error(text_unit: EasyControls3Instance) -> None:
     with pytest.raises(WebSocketException, match="text frame"):
-        await text_unit._exchangeData(b"\x00")
+        await text_unit._exchange_data(b"\x00")
 
 
 async def test_text_frame_reads_as_cannot_connect(
@@ -101,7 +101,7 @@ async def test_text_frame_reads_as_cannot_connect(
 
 
 async def test_answering_unit_is_unaffected(acking_unit: EasyControls3Instance) -> None:
-    assert await acking_unit._exchangeData(b"\x00") == _WRITE_OK
+    assert await acking_unit._exchange_data(b"\x00") == _WRITE_OK
 
 
 @pytest.mark.parametrize(

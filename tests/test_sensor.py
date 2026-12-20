@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from custom_components.helios_easycontrols3 import sensor
-from custom_components.helios_easycontrols3.KWLStates import CellState
+from custom_components.helios_easycontrols3.kwl_states import CellState
 from custom_components.helios_easycontrols3.sensor import SENSORS, EasyControls3Sensor
 
 from .conftest import (
@@ -24,46 +24,46 @@ DESCRIPTIONS = {description.key: description for description in SENSORS}
 
 # Description key -> device property the sensor passes through
 PROPERTIES = {
-    "OutsideTemperature": "OutsideTemperature",
-    "SupplyTemperature": "SupplyTemperature",
-    "IndoorTemperature": "IndoorTemperature",
-    "ExhaustTemperature": "ExhaustTemperature",
-    "AirRH": "AirRH",
-    "CurrentFanSpeed": "CurrentFanSpeed",
-    "ExtractFanRPM": "ExtractFanRPM",
-    "SupplyFanRPM": "SupplyFanRPM",
-    "filterChanged": "filterChanged",
-    "filterDue": "filterDue",
-    "FilterRemainingDays": "FilterRemainingDays",
-    "TotalUptimeYears": "TotalUptimeYears",
-    "TotalUptimeHours": "TotalUptimeHours",
-    "CurrentUptimeHours": "CurrentUptimeHours",
-    "RHSensorCount": "rhSensorCount",
-    "CO2SensorCount": "co2SensorCount",
-    "VOCSensorCount": "vocSensorCount",
-    "ExtraTimerRemaining": "ExtraTimerRemaining",
-    "BoostTimerRemaining": "BoostTimerRemaining",
-    "IndividualTimerRemaining": "IndividualTimerRemaining",
-    "multisensorTemp": "multisensorTemp",
-    "multisensorRH": "multisensorRH",
-    "co2Value": "co2Value",
-    "ioExtractFan": "IoExtractFan",
-    "ioSupplyFan": "IoSupplyFan",
-    "rhLevel": "rhLevel",
-    "co2Level": "co2Level",
-    "mlvState": "MlvState",
-    "cloudStatus": "CloudStatus",
-    "supplyAirflow": "SupplyAirflow",
-    "extractAirflow": "ExtractAirflow",
-    "condensationPrevention": "condensationPrevention",
-    "constantFanMax": "constantFanMax",
-    "constantFanMin": "constantFanMin",
-    "constantFanBalance": "constantFanBalance",
-    "timedFunctionReturnMode": "timedFunctionReturnMode",
-    "measuredSupply": "MeasuredSupply",
-    "measuredExtract": "MeasuredExtract",
-    "cfSupplyFanLoad": "cfSupplyFanLoad",
-    "cfExtractFanLoad": "cfExtractFanLoad",
+    "OutsideTemperature": "outside_temperature",
+    "SupplyTemperature": "supply_temperature",
+    "IndoorTemperature": "indoor_temperature",
+    "ExhaustTemperature": "exhaust_temperature",
+    "AirRH": "air_rh",
+    "CurrentFanSpeed": "current_fan_speed",
+    "ExtractFanRPM": "extract_fan_rpm",
+    "SupplyFanRPM": "supply_fan_rpm",
+    "filterChanged": "filter_changed",
+    "filterDue": "filter_due",
+    "FilterRemainingDays": "filter_remaining_days",
+    "TotalUptimeYears": "total_uptime_years",
+    "TotalUptimeHours": "total_uptime_hours",
+    "CurrentUptimeHours": "current_uptime_hours",
+    "RHSensorCount": "rh_sensor_count",
+    "CO2SensorCount": "co2_sensor_count",
+    "VOCSensorCount": "voc_sensor_count",
+    "ExtraTimerRemaining": "extra_timer_remaining",
+    "BoostTimerRemaining": "boost_timer_remaining",
+    "IndividualTimerRemaining": "individual_timer_remaining",
+    "multisensorTemp": "multisensor_temp",
+    "multisensorRH": "multisensor_rh",
+    "co2Value": "co2_value",
+    "ioExtractFan": "io_extract_fan",
+    "ioSupplyFan": "io_supply_fan",
+    "rhLevel": "rh_level",
+    "co2Level": "co2_level",
+    "mlvState": "mlv_state",
+    "cloudStatus": "cloud_status",
+    "supplyAirflow": "supply_airflow",
+    "extractAirflow": "extract_airflow",
+    "condensationPrevention": "condensation_prevention",
+    "constantFanMax": "constant_fan_max",
+    "constantFanMin": "constant_fan_min",
+    "constantFanBalance": "constant_fan_balance",
+    "timedFunctionReturnMode": "timed_function_return_mode",
+    "measuredSupply": "measured_supply",
+    "measuredExtract": "measured_extract",
+    "cfSupplyFanLoad": "cf_supply_fan_load",
+    "cfExtractFanLoad": "cf_extract_fan_load",
 }
 
 # Sensor tuple of the device state -> key prefix and number of slots
@@ -105,12 +105,12 @@ def test_every_sensor_is_covered() -> None:
 @pytest.mark.parametrize(("key", "prop"), PROPERTIES.items())
 def test_state_follows_the_device_property(key: str, prop: str) -> None:
     device = mock_device()
-    setattr(device, prop, 42)
+    setattr(device.state, prop, 42)
     entity = EasyControls3Sensor(mock_coordinator(device), DESCRIPTIONS[key])
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     assert entity.native_value == 42
-    setattr(device, prop, None)
+    setattr(device.state, prop, None)
     assert entity.native_value is None
 
 
@@ -126,7 +126,7 @@ def test_cell_state_is_reported_by_name(
     state: CellState | None, expected: str | None
 ) -> None:
     device = mock_device()
-    device.CellState = state
+    device.state.cell_state = state
     entity = EasyControls3Sensor(mock_coordinator(device), DESCRIPTIONS["CellState"])
 
     assert entity.native_value == expected
@@ -150,9 +150,9 @@ def test_heat_recovery_efficiency(
     expected: float | None,
 ) -> None:
     device = mock_device()
-    device.SupplyTemperature = supply
-    device.OutsideTemperature = outside
-    device.IndoorTemperature = indoor
+    device.state.supply_temperature = supply
+    device.state.outside_temperature = outside
+    device.state.indoor_temperature = indoor
     entity = EasyControls3Sensor(
         mock_coordinator(device), DESCRIPTIONS["HeatRecoveryEfficiency"]
     )

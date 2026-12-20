@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from custom_components.helios_easycontrols3.EasyControls3Instance import (
+from custom_components.helios_easycontrols3.easycontrols3_instance import (
     _READ_REQUEST,
     _WRITE_OK,
     EasyControls3Instance,
     WriteRejected,
     _find_extended_start,
 )
-from custom_components.helios_easycontrols3.KWLStates import KWLState
+from custom_components.helios_easycontrols3.kwl_states import KWLState
 
 from .conftest import HOST, set_state
 from .test_device import MARKERS, _frame, _parsed
@@ -50,10 +50,10 @@ async def _sent(setter: Setter) -> bytes:
         intensive_duration=datetime.time(0, 30),
         individual_mode_duration=datetime.time(0, 15),
     )
-    device._exchangeData = AsyncMock(return_value=_WRITE_OK)
+    device._exchange_data = AsyncMock(return_value=_WRITE_OK)
     await setter(device)
-    device._exchangeData.assert_awaited_once()
-    sent = device._exchangeData.await_args.args[0]
+    device._exchange_data.assert_awaited_once()
+    sent = device._exchange_data.await_args.args[0]
     assert isinstance(sent, bytes)
     return sent
 
@@ -67,52 +67,55 @@ def test_read_request_and_acknowledgement_bytes() -> None:
     ("setter", "expected"),
     [
         # one register: temperature in 1/100 K
-        (lambda d: d.setHomeAirTempTarget(21.3), "0400f9001c5005731ec4"),
-        (lambda d: d.setAwayAirTempTarget(5.0), "0400f9001650a76cbabd"),
-        (lambda d: d.setExtraAirTempTarget(-10.0), "0400f9000d50cb66d5b7"),
-        (lambda d: d.setMlvWinterSetpoint(0.0), "0400f9003350b36ae3bb"),
+        (lambda d: d.set_home_air_temp_target(21.3), "0400f9001c5005731ec4"),
+        (lambda d: d.set_away_air_temp_target(5.0), "0400f9001650a76cbabd"),
+        (lambda d: d.set_extra_air_temp_target(-10.0), "0400f9000d50cb66d5b7"),
+        (lambda d: d.set_mlv_winter_setpoint(0.0), "0400f9003350b36ae3bb"),
         # one register: plain values, with the fan speed clamped to 1..100
-        (lambda d: d.setFanSpeed(55, KWLState.AtHome), "0400f9001b5037004f51"),
-        (lambda d: d.setFanSpeed(0, KWLState.Away), "0400f900155001001351"),
-        (lambda d: d.setFanSpeed(250, KWLState.Intensive), "0400f900215064008251"),
-        (lambda d: d.setMaxCO2(2000), "0400f9000b50d007d858"),
-        (lambda d: d.setCfBaseAirflow("boost_extract", 300), "0400f90006802c012f82"),
+        (lambda d: d.set_fan_speed(55, KWLState.AtHome), "0400f9001b5037004f51"),
+        (lambda d: d.set_fan_speed(0, KWLState.Away), "0400f900155001001351"),
+        (lambda d: d.set_fan_speed(250, KWLState.Intensive), "0400f900215064008251"),
+        (lambda d: d.set_max_co2(2000), "0400f9000b50d007d858"),
+        (lambda d: d.set_cf_base_airflow("boost_extract", 300), "0400f90006802c012f82"),
         # one register: flags, two of them inverted
-        (lambda d: d.setWeeklyTimerEnabled(True), "0400f900071201000513"),
-        (lambda d: d.setBypassSetting(True), "0400f900485000004551"),
-        (lambda d: d.setBypassSetting(False), "0400f900485001004651"),
-        (lambda d: d.setCoolHeatRecovery(True), "0400f900245000002151"),
-        (lambda d: d.setFilterReminderEnabled(False), "0400f900175001001551"),
-        (lambda d: d.setTimedFunctionEnabled(True), "0400f900c5b30100c3b4"),
+        (lambda d: d.set_weekly_timer_enabled(True), "0400f900071201000513"),
+        (lambda d: d.set_bypass_setting(True), "0400f900485000004551"),
+        (lambda d: d.set_bypass_setting(False), "0400f900485001004651"),
+        (lambda d: d.set_cool_heat_recovery(True), "0400f900245000002151"),
+        (lambda d: d.set_filter_reminder_enabled(False), "0400f900175001001551"),
+        (lambda d: d.set_timed_function_enabled(True), "0400f900c5b30100c3b4"),
         # one register: durations in minutes, clamped to 1..1440
         (
-            lambda d: d.setIntensiveDuration(datetime.time(1, 30)),
+            lambda d: d.set_intensive_duration(datetime.time(1, 30)),
             "0400f90040505a009751",
         ),
         (
-            lambda d: d.setExtraModeDuration(datetime.time(0, 0)),
+            lambda d: d.set_extra_mode_duration(datetime.time(0, 0)),
             "0400f900105001000e51",
         ),
         (
-            lambda d: d.setIndividualModeDuration(datetime.time(23, 59)),
+            lambda d: d.set_individual_mode_duration(datetime.time(23, 59)),
             "0400f90041509f05dd56",
         ),
-        (lambda d: d.turnOffOn(True), "0400f900021205000413"),
-        (lambda d: d.turnOffOn(False), "0400f90002120000ff12"),
+        (lambda d: d.turn_off_on(True), "0400f900021205000413"),
+        (lambda d: d.turn_off_on(False), "0400f90002120000ff12"),
         # several registers in one frame
         (
-            lambda d: d.switchMode(KWLState.AtHome),
+            lambda d: d.switch_mode(KWLState.AtHome),
             "0800f9000112000004120000051200000b37",
         ),
-        (lambda d: d.switchMode(KWLState.Away), "0800f9000112010004120000051200000c37"),
-        (lambda d: d.switchMode(KWLState.Intensive), "0600f90004121e00051200002625"),
-        (lambda d: d.switchMode(KWLState.Individual), "0600f9000412000005120f001725"),
         (
-            lambda d: d.setTimedFunctionStart(datetime.date(2027, 1, 2)),
+            lambda d: d.switch_mode(KWLState.Away),
+            "0800f9000112010004120000051200000c37",
+        ),
+        (lambda d: d.switch_mode(KWLState.Intensive), "0600f90004121e00051200002625"),
+        (lambda d: d.switch_mode(KWLState.Individual), "0600f9000412000005120f001725"),
+        (
+            lambda d: d.set_timed_function_start(datetime.date(2027, 1, 2)),
             "0800f900c6b30200c7b30100c8b31b00741c",
         ),
         (
-            lambda d: d.setTimedFunctionEnd(datetime.date(2255, 12, 31)),
+            lambda d: d.set_timed_function_end(datetime.date(2255, 12, 31)),
             "0800f900c9b31f00cab30c00cbb3ff00891d",
         ),
     ],
@@ -124,20 +127,20 @@ async def test_write_frame_bytes(setter: Setter, expected: str) -> None:
 @pytest.mark.parametrize(
     ("setter", "items"),
     [
-        (lambda d: d.setHomeAirTempTarget(21.3), ((0x501C, 29445),)),
-        (lambda d: d.setAwayAirTempTarget(5.0), ((0x5016, 27815),)),
-        (lambda d: d.setFanSpeed(55, KWLState.AtHome), ((0x501B, 55),)),
-        (lambda d: d.setFanSpeed(250, KWLState.Intensive), ((0x5021, 100),)),
-        (lambda d: d.setMaxCO2(2000), ((0x500B, 2000),)),
-        (lambda d: d.setBypassSetting(True), ((0x5048, 0),)),
-        (lambda d: d.setCfBaseAirflow("away_supply", 65535), ((0x8001, 65535),)),
+        (lambda d: d.set_home_air_temp_target(21.3), ((0x501C, 29445),)),
+        (lambda d: d.set_away_air_temp_target(5.0), ((0x5016, 27815),)),
+        (lambda d: d.set_fan_speed(55, KWLState.AtHome), ((0x501B, 55),)),
+        (lambda d: d.set_fan_speed(250, KWLState.Intensive), ((0x5021, 100),)),
+        (lambda d: d.set_max_co2(2000), ((0x500B, 2000),)),
+        (lambda d: d.set_bypass_setting(True), ((0x5048, 0),)),
+        (lambda d: d.set_cf_base_airflow("away_supply", 65535), ((0x8001, 65535),)),
         (
-            lambda d: d.switchMode(KWLState.AtHome),
+            lambda d: d.switch_mode(KWLState.AtHome),
             ((0x1201, 0), (0x1204, 0), (0x1205, 0)),
         ),
-        (lambda d: d.switchMode(KWLState.Intensive), ((0x1204, 30), (0x1205, 0))),
+        (lambda d: d.switch_mode(KWLState.Intensive), ((0x1204, 30), (0x1205, 0))),
         (
-            lambda d: d.setTimedFunctionStart(datetime.date(2027, 1, 2)),
+            lambda d: d.set_timed_function_start(datetime.date(2027, 1, 2)),
             ((46022, 2), (46023, 1), (46024, 27)),
         ),
     ],
@@ -167,10 +170,10 @@ def test_checksum_wraps_at_sixteen_bits() -> None:
 
 async def test_unacknowledged_write_raises() -> None:
     device = EasyControls3Instance(HOST)
-    device._exchangeData = AsyncMock(return_value=b"")
+    device._exchange_data = AsyncMock(return_value=b"")
 
     with pytest.raises(WriteRejected):
-        await device.setHomeAirTempTarget(21.0)
+        await device.set_home_air_temp_target(21.0)
 
 
 def _reply(*tail: int, total: int | None = None) -> bytes:
@@ -212,9 +215,9 @@ def test_extended_block_is_found_by_walking_the_markers(
 
     assert _find_extended_start(data) == start
     device = _parsed(data)
-    assert device.extendedSupported is True
-    assert device.TimedFunctionEnabled is True
-    assert device.TimedFunctionStart is None  # month and year are 0
+    assert device.state.extended_supported is True
+    assert device.state.timed_function_enabled is True
+    assert device.state.timed_function_start is None  # month and year are 0
     # The day read is the one of the range at the shifted position
     assert data[(start + EXT_TIMED_START_DAY) * 2 + 1] == start % 256
 
@@ -233,8 +236,8 @@ def test_missing_extended_block(tail: tuple[int, ...]) -> None:
 
     assert _find_extended_start(data) is None
     device = _parsed(data)
-    assert device.extendedSupported is False
-    assert device.TimedFunctionEnabled is None
+    assert device.state.extended_supported is False
+    assert device.state.timed_function_enabled is None
 
 
 @pytest.mark.parametrize(
@@ -252,10 +255,10 @@ def test_truncated_extended_block(tail: tuple[int, ...], total: int) -> None:
 
     assert _find_extended_start(data) is None
     device = _parsed(data)
-    assert device.extendedSupported is False
-    assert device.TimedFunctionEnabled is None
+    assert device.state.extended_supported is False
+    assert device.state.timed_function_enabled is None
     # The ranges in front of it are still read
-    assert device.filterInterval == 0
+    assert device.state.filter_interval == 0
 
 
 def test_walk_stops_at_a_zero_length_marker() -> None:
@@ -282,11 +285,11 @@ def test_extended_values_are_read_at_the_shifted_offsets() -> None:
         data[(base + offset) * 2 + 1] = value
     device = _parsed(bytes(data))
 
-    assert device.SupplyAirflow == 111
-    assert device.ExtractAirflow == 222
-    assert device.timedFunctionMode == 2
-    assert device.timedFunctionReturnMode == 1
-    assert device.constantFanMax == 900
-    assert device.ConstantAirflowAlert is True
-    assert device.TimedFunctionStart == datetime.date(2027, 1, 2)
-    assert device.TimedFunctionEnd == datetime.date(2027, 12, 31)
+    assert device.state.supply_airflow == 111
+    assert device.state.extract_airflow == 222
+    assert device.state.timed_function_mode == 2
+    assert device.state.timed_function_return_mode == 1
+    assert device.state.constant_fan_max == 900
+    assert device.state.constant_airflow_alert is True
+    assert device.state.timed_function_start == datetime.date(2027, 1, 2)
+    assert device.state.timed_function_end == datetime.date(2027, 12, 31)

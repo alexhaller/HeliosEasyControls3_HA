@@ -8,11 +8,12 @@ This is a Home Assistant HACS custom integration for the **Helios easyControls 3
 - Project forked from: https://github.com/frawe/EasyControls3_homeassistant
 
 Key files:
-- [EasyControls3Instance.py](custom_components/helios_easycontrols3/EasyControls3Instance.py) — WebSocket client; parses raw binary frames from the device. Do not change the WebSocket binary frame format without also updating the parser in `EasyControls3Instance._parseData`.
+- [easycontrols3_instance.py](custom_components/helios_easycontrols3/easycontrols3_instance.py) — WebSocket client (`EasyControls3Instance`); parses raw binary frames from the device. Do not change the WebSocket binary frame format without also updating the parser `_parse_state`. It builds one frozen `DeviceState` per reply, which `EasyControls3Instance.state` returns; the platforms read every value from there, and the instance swaps it only as a whole.
 - [__init__.py](custom_components/helios_easycontrols3/__init__.py) — HA entry point; sets up the `DataUpdateCoordinator` with a 60 s poll interval
 - [config_flow.py](custom_components/helios_easycontrols3/config_flow.py) — UI config flow (only needs IP address)
 - [const.py](custom_components/helios_easycontrols3/const.py) — shared constants (`DOMAIN`, etc.)
-- [KWLStates.py](custom_components/helios_easycontrols3/KWLStates.py) — enum for KWL operating modes
+- [kwl_states.py](custom_components/helios_easycontrols3/kwl_states.py) — enums for the KWL operating modes and the cell state. Their member names (`AtHome`, `HeatRecovery`, …) are entity states and select options: never rename them.
+- [device_list.py](custom_components/helios_easycontrols3/device_list.py) — model and type names by the codes the unit reports
 - Platform modules: `sensor.py`, `number.py`, `select.py`, `switch.py`, `time.py`
 
 ## Register mapping — never guess, always verify

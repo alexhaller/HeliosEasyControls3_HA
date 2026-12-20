@@ -21,9 +21,12 @@ DESCRIPTIONS = {description.key: description for description in TIMES}
 
 # Description key -> (device property read, device method written)
 DURATIONS = {
-    "intensiveDuration": ("IntensivDuration", "setIntensiveDuration"),
-    "extraModeDuration": ("ExtraModeDuration", "setExtraModeDuration"),
-    "individualModeDuration": ("IndividualModeDuration", "setIndividualModeDuration"),
+    "intensiveDuration": ("intensive_duration", "set_intensive_duration"),
+    "extraModeDuration": ("extra_mode_duration", "set_extra_mode_duration"),
+    "individualModeDuration": (
+        "individual_mode_duration",
+        "set_individual_mode_duration",
+    ),
 }
 
 
@@ -46,7 +49,7 @@ def test_state_follows_the_device_property(key: str) -> None:
 
     assert entity.unique_id == f"{SERIAL}_{key}"
     for value in (datetime.time(0, 45), None):
-        setattr(device, DURATIONS[key][0], value)
+        setattr(device.state, DURATIONS[key][0], value)
         assert entity.native_value == value
 
 

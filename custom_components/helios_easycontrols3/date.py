@@ -16,7 +16,7 @@ from . import (
     EasyControls3Coordinator,
 )
 from .const import DOMAIN
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 1
 
@@ -38,16 +38,16 @@ DATES: tuple[EasyControls3DateDescription, ...] = (
     EasyControls3DateDescription(
         key="timedFunctionStart",
         name="Timed Function Start",
-        value_fn=lambda d: d.TimedFunctionStart,
-        set_fn=lambda d, v: d.setTimedFunctionStart(v),
-        available_fn=lambda d: d.extendedSupported,
+        value_fn=lambda d: d.state.timed_function_start,
+        set_fn=lambda d, v: d.set_timed_function_start(v),
+        available_fn=lambda d: d.state.extended_supported,
     ),
     EasyControls3DateDescription(
         key="timedFunctionEnd",
         name="Timed Function End",
-        value_fn=lambda d: d.TimedFunctionEnd,
-        set_fn=lambda d, v: d.setTimedFunctionEnd(v),
-        available_fn=lambda d: d.extendedSupported,
+        value_fn=lambda d: d.state.timed_function_end,
+        set_fn=lambda d, v: d.set_timed_function_end(v),
+        available_fn=lambda d: d.state.extended_supported,
     ),
 )
 
@@ -73,7 +73,7 @@ class EasyControls3Date(EasyControls3BaseEntity, DateEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def native_value(self) -> datetime.date | None:

@@ -23,8 +23,8 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
-from .EasyControls3Instance import EasyControls3Instance
-from .KWLStates import KWLState
+from .easycontrols3_instance import EasyControls3Instance
+from .kwl_states import KWLState
 
 PARALLEL_UPDATES = 1
 
@@ -99,7 +99,7 @@ def _temperature_setting(
 
 def _cf_airflow_getter(key: str) -> Callable[[EasyControls3Instance], float | None]:
     def getter(device: EasyControls3Instance) -> float | None:
-        return device.cfBaseAirflow(key)
+        return device.state.cf_base_airflow.get(key)
 
     return getter
 
@@ -108,7 +108,7 @@ def _cf_airflow_setter(
     key: str,
 ) -> Callable[[EasyControls3Instance, float], Awaitable[None]]:
     def setter(device: EasyControls3Instance, value: float) -> Awaitable[None]:
-        return device.setCfBaseAirflow(key, int(value))
+        return device.set_cf_base_airflow(key, int(value))
 
     return setter
 
@@ -117,76 +117,76 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     _fan_speed(
         "atHomeFanSpeed",
         "Fan Speed At Home",
-        lambda d: d.AtHomeFanSpeed,
-        lambda d, v: d.setFanSpeed(v, KWLState.AtHome),
+        lambda d: d.state.at_home_fan_speed,
+        lambda d, v: d.set_fan_speed(v, KWLState.AtHome),
     ),
     _fan_speed(
         "awayFanSpeed",
         "Fan Speed Away",
-        lambda d: d.AwayFanSpeed,
-        lambda d, v: d.setFanSpeed(v, KWLState.Away),
+        lambda d: d.state.away_fan_speed,
+        lambda d, v: d.set_fan_speed(v, KWLState.Away),
     ),
     _fan_speed(
         "intensivFanSpeed",
         "Fan Speed Intensive",
-        lambda d: d.IntensivFanSpeed,
-        lambda d, v: d.setFanSpeed(v, KWLState.Intensive),
+        lambda d: d.state.intensive_fan_speed,
+        lambda d, v: d.set_fan_speed(v, KWLState.Intensive),
     ),
     _fan_speed(
         "individualExtractFanSpeed",
         "Individual Extract Fan Speed",
-        lambda d: d.IndividualExtractFanSpeed,
-        lambda d, v: d.setIndividualExtractFanSpeed(v),
+        lambda d: d.state.individual_extract_fan_speed,
+        lambda d, v: d.set_individual_extract_fan_speed(v),
     ),
     _fan_speed(
         "individualSupplyFanSpeed",
         "Individual Supply Fan Speed",
-        lambda d: d.IndividualSupplyFanSpeed,
-        lambda d, v: d.setIndividualSupplyFanSpeed(v),
+        lambda d: d.state.individual_supply_fan_speed,
+        lambda d, v: d.set_individual_supply_fan_speed(v),
     ),
     _fan_speed(
         "extraExtractFanSpeed",
         "Extra Extract Fan Speed",
-        lambda d: d.ExtraExtractFanSpeed,
-        lambda d, v: d.setExtraExtractFanSpeed(v),
+        lambda d: d.state.extra_extract_fan_speed,
+        lambda d, v: d.set_extra_extract_fan_speed(v),
     ),
     _fan_speed(
         "extraSupplyFanSpeed",
         "Extra Supply Fan Speed",
-        lambda d: d.ExtraSupplyFanSpeed,
-        lambda d, v: d.setExtraSupplyFanSpeed(v),
+        lambda d: d.state.extra_supply_fan_speed,
+        lambda d, v: d.set_extra_supply_fan_speed(v),
     ),
     _air_temp_target(
         "homeAirTempTarget",
         "Home Air Temp Target",
-        lambda d: d.HomeAirTempTarget,
-        lambda d, v: d.setHomeAirTempTarget(v),
+        lambda d: d.state.home_air_temp_target,
+        lambda d, v: d.set_home_air_temp_target(v),
     ),
     _air_temp_target(
         "awayAirTempTarget",
         "Away Air Temp Target",
-        lambda d: d.AwayAirTempTarget,
-        lambda d, v: d.setAwayAirTempTarget(v),
+        lambda d: d.state.away_air_temp_target,
+        lambda d, v: d.set_away_air_temp_target(v),
     ),
     _air_temp_target(
         "boostAirTempTarget",
         "Intensive Air Temp Target",
-        lambda d: d.BoostAirTempTarget,
-        lambda d, v: d.setBoostAirTempTarget(v),
+        lambda d: d.state.boost_air_temp_target,
+        lambda d, v: d.set_boost_air_temp_target(v),
     ),
     _air_temp_target(
         "extraAirTempTarget",
         "Extra Air Temp Target",
-        lambda d: d.ExtraAirTempTarget,
-        lambda d, v: d.setExtraAirTempTarget(v),
+        lambda d: d.state.extra_air_temp_target,
+        lambda d, v: d.set_extra_air_temp_target(v),
         # The web UI binds no limits for the Extra target; keep the wide range
         limits=(-10.0, 40.0),
     ),
     _air_temp_target(
         "individualAirTempTarget",
         "Individual Air Temp Target",
-        lambda d: d.IndividualAirTempTarget,
-        lambda d, v: d.setIndividualAirTempTarget(v),
+        lambda d: d.state.individual_air_temp_target,
+        lambda d, v: d.set_individual_air_temp_target(v),
     ),
     EasyControls3NumberDescription(
         key="maxRH",
@@ -194,8 +194,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=0.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda d: d.maxRH,
-        set_fn=lambda d, v: d.setMaxRH(int(v)),
+        value_fn=lambda d: d.state.max_rh,
+        set_fn=lambda d, v: d.set_max_rh(int(v)),
     ),
     EasyControls3NumberDescription(
         key="maxCO2",
@@ -204,8 +204,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_max_value=2000.0,
         native_step=50.0,
         native_unit_of_measurement=UnitOfRatio.PARTS_PER_MILLION,
-        value_fn=lambda d: d.maxCO2,
-        set_fn=lambda d, v: d.setMaxCO2(int(v)),
+        value_fn=lambda d: d.state.max_co2,
+        set_fn=lambda d, v: d.set_max_co2(int(v)),
     ),
     EasyControls3NumberDescription(
         key="extractFanBalance",
@@ -214,8 +214,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=0.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda d: d.extractFanBalance,
-        set_fn=lambda d, v: d.setExtractFanBalance(int(v)),
+        value_fn=lambda d: d.state.extract_fan_balance,
+        set_fn=lambda d, v: d.set_extract_fan_balance(int(v)),
     ),
     EasyControls3NumberDescription(
         key="supplyFanBalance",
@@ -224,8 +224,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=0.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda d: d.supplyFanBalance,
-        set_fn=lambda d, v: d.setSupplyFanBalance(int(v)),
+        value_fn=lambda d: d.state.supply_fan_balance,
+        set_fn=lambda d, v: d.set_supply_fan_balance(int(v)),
     ),
     EasyControls3NumberDescription(
         key="maxFanSpeedExtract",
@@ -234,8 +234,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=1.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda d: d.maxFanSpeedExtract,
-        set_fn=lambda d, v: d.setMaxFanSpeedExtract(int(v)),
+        value_fn=lambda d: d.state.max_fan_speed_extract,
+        set_fn=lambda d, v: d.set_max_fan_speed_extract(int(v)),
     ),
     EasyControls3NumberDescription(
         key="maxFanSpeedSupply",
@@ -244,43 +244,43 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=1.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
-        value_fn=lambda d: d.maxFanSpeedSupply,
-        set_fn=lambda d, v: d.setMaxFanSpeedSupply(int(v)),
+        value_fn=lambda d: d.state.max_fan_speed_supply,
+        set_fn=lambda d, v: d.set_max_fan_speed_supply(int(v)),
     ),
     _temperature_setting(
         "postHeaterWinterSetpoint",
         "Post Heater Winter Setpoint",
-        lambda d: d.postHeaterWinterSetpoint,
-        lambda d, v: d.setPostHeaterWinterSetpoint(v),
+        lambda d: d.state.post_heater_winter_setpoint,
+        lambda d, v: d.set_post_heater_winter_setpoint(v),
         limits=(0.0, 19.0),
         enabled_default=True,
     ),
     _temperature_setting(
         "mlvSupplyLowerLimit",
         "MLV Supply Lower Limit",
-        lambda d: d.mlvSupplyLowerLimit,
-        lambda d, v: d.setMlvSupplyLowerLimit(v),
+        lambda d: d.state.mlv_supply_lower_limit,
+        lambda d, v: d.set_mlv_supply_lower_limit(v),
         limits=(12.0, 25.0),
     ),
     _temperature_setting(
         "supplyAirDefrostTemp",
         "Supply Air Defrost Temperature",
-        lambda d: d.supplyAirDefrostTemp,
-        lambda d, v: d.setSupplyAirDefrostTemp(v),
+        lambda d: d.state.supply_air_defrost_temp,
+        lambda d, v: d.set_supply_air_defrost_temp(v),
         limits=(12.0, 20.0),
     ),
     _temperature_setting(
         "mlvSummerSetpoint",
         "MLV Summer Setpoint",
-        lambda d: d.mlvSummerSetpoint,
-        lambda d, v: d.setMlvSummerSetpoint(v),
+        lambda d: d.state.mlv_summer_setpoint,
+        lambda d, v: d.set_mlv_summer_setpoint(v),
         limits=(12.0, 25.0),
     ),
     _temperature_setting(
         "mlvWinterSetpoint",
         "MLV Winter Setpoint",
-        lambda d: d.mlvWinterSetpoint,
-        lambda d, v: d.setMlvWinterSetpoint(v),
+        lambda d: d.state.mlv_winter_setpoint,
+        lambda d, v: d.set_mlv_winter_setpoint(v),
         limits=(-10.0, 5.0),
     ),
     EasyControls3NumberDescription(
@@ -290,8 +290,8 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
         native_min_value=1.0,
         native_max_value=365.0,
         entity_registry_enabled_default=False,
-        value_fn=lambda d: d.filterReminderAutoTime,
-        set_fn=lambda d, v: d.setFilterReminderAutoTime(int(v)),
+        value_fn=lambda d: d.state.filter_reminder_auto_time,
+        set_fn=lambda d, v: d.set_filter_reminder_auto_time(int(v)),
     ),
 )
 
@@ -327,7 +327,7 @@ async def async_setup_entry(
     entities: list[EasyControls3BaseEntity] = [
         EasyControls3Number(coordinator, description) for description in NUMBERS
     ]
-    if coordinator.data.cfSupported:
+    if coordinator.data.state.cf_supported:
         entities += [
             ConstantFlowNumber(coordinator, description)
             for description in CONSTANT_FLOW_NUMBERS
@@ -345,7 +345,7 @@ class EasyControls3Number(EasyControls3BaseEntity, NumberEntity):
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
+        self._attr_unique_id = f"{self._device.state.serial_nr}_{description.key}"
 
     @property
     def native_value(self) -> float | None:
@@ -359,13 +359,13 @@ class EasyControls3Number(EasyControls3BaseEntity, NumberEntity):
 class ConstantFlowNumber(EasyControls3Number):
     @property
     def available(self) -> bool:
-        return super().available and self._device.cfSupported
+        return super().available and self._device.state.cf_supported
 
     @property
     def native_unit_of_measurement(self) -> str | None:
         # Read on every update: changing the device's unit must not leave a stale
         # label. Raw setpoints and writes are deliberately not converted.
-        unit = self._device.cfFanSpeedUnit
+        unit = self._device.state.cf_fan_speed_unit
         if unit is None:
             return None
         return {

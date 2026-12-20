@@ -11,7 +11,7 @@ from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
-from .EasyControls3Instance import EasyControls3Instance
+from .easycontrols3_instance import EasyControls3Instance
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,12 +21,12 @@ DATA_SCHEMA = probatio.Schema({probatio.Required("host"): str})
 async def validate_input(data: dict[str, Any]) -> dict[str, Any]:
     """Validate the user input allows us to connect."""
     host = data["host"].strip().lower()
-    easyControlsInstance = EasyControls3Instance(host)
-    result = await easyControlsInstance.test_connection()
+    device = EasyControls3Instance(host)
+    result = await device.test_connection()
     if not result:
         raise CannotConnect
 
-    return {"title": host, "serial": easyControlsInstance.serialNR}
+    return {"title": host, "serial": device.state.serial_nr}
 
 
 async def _async_connect(
