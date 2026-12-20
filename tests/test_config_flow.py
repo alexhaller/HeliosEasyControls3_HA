@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
 from homeassistant.config_entries import SOURCE_IGNORE, SOURCE_USER
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -71,6 +72,16 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"host": HOST}
     assert result["result"].unique_id == HOST
+
+
+async def test_user_flow_requires_a_host(hass: HomeAssistant) -> None:
+    """An empty form is refused by the schema instead of ending in "unknown"."""
+    result = await _start(hass, SOURCE_USER)
+    with _unit(), pytest.raises(InvalidData) as excinfo:
+        await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
+    assert excinfo.value.schema_errors == {"host": "required key not provided"}
+    assert hass.config_entries.async_entries(DOMAIN) == []
 
 
 async def test_user_flow_cannot_connect(hass: HomeAssistant) -> None:
