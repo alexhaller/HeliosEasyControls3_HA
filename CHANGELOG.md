@@ -1,3 +1,40 @@
+## [3.6.0](https://github.com/alexhaller/HeliosEasyControls3_HA/compare/v3.5.3...v3.6.0) (2026-12-20)
+
+### Features
+
+* add a German translation ([205a141](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/205a141fa8d1bede3b17a45f13fb854784c8b7cd)), closes [#14](https://github.com/alexhaller/HeliosEasyControls3_HA/issues/14)
+
+### Bug Fixes
+
+* make entities of absent optional ranges unavailable ([86a4142](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/86a4142a0b7ebc487a2519bda2ce4a7af182cd4f))
+* refuse a single fan speed for the Individual mode ([50a6549](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/50a65494100cec6c548e55122c2896630b14155e))
+* reject a short reply before parsing it ([6f9c6db](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/6f9c6dbf885e1ca5ec0fdd3c9aebf9c46abb1acf))
+* reject timed function dates the unit cannot store ([189879e](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/189879e54a8e872b99e37f61eb3870d409450e14))
+* require the host in the config flow form ([2402ef8](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/2402ef84854b1846161b064617e3e7ab66df02b2))
+* skip the extended block when it does not fit into the reply ([56e8f0e](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/56e8f0e6d1c834433d43aa8648427c407de95c23))
+* validate the fan speed before turn_on writes anything ([f54c56a](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/f54c56ae4b821e6c81899202bcca6563c8bc1702))
+
+### Documentation
+
+* check the easyControls firmware release notes on every review ([2a63baf](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/2a63baf9abf30294e0a1f3664158e3133bf9ef9c))
+* describe the device state, translations and icons in CLAUDE.md ([b338baa](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/b338baacdbbcef9e1bf59cb487e146ef6d6aff88))
+* **readme:** give the write frame length in words ([bfe50fb](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/bfe50fb3f41068a576aabf31eb71c8999efc415d))
+
+### Code Refactoring
+
+* describe the binary sensors with entity descriptions ([6356d8d](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/6356d8d234d1ae214b92e30f746d9024d9d06858))
+* describe the numbers with entity descriptions ([864397c](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/864397c60fa4f99b3a339ceae40a7083c8abd13d))
+* describe the selects with entity descriptions ([5e4326d](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/5e4326d9f50a73e12970628b1e35d4e0177ed0f2))
+* describe the sensors with entity descriptions ([38fb7a9](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/38fb7a9478e55595077ab1e242c606c27c7b5f61))
+* describe the switches with entity descriptions ([a7270ae](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/a7270aeb855bbd031fe57547e0bfe19678f27d19))
+* describe the time and date entities with entity descriptions ([104f3d7](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/104f3d7d572c95458461e41694884c13a9f832f2))
+* drop dead code from the device layer ([bcd9267](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/bcd926773679fe8b43ec5b2a0a007865d4623cb8))
+* move the entity icons to icons.json ([b95ad4d](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/b95ad4db4a520c13343beaa94fea13c3f5e0ac5f))
+* parse each reply into one immutable device state ([d3d87c9](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/d3d87c9bd30f9bd27626a8523a2b282cfe6c1dfe))
+* share the connection test of the two config flow steps ([6928d7e](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/6928d7e1743bda55cdcb0243e947ffc2e9f41ebc))
+* take the entity names from the translation files ([a5e33e5](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/a5e33e5ed1f02735b6b510fe55f23e8104d0b0fe)), closes [#14](https://github.com/alexhaller/HeliosEasyControls3_HA/issues/14)
+* use PEP 8 names in the device layer ([248d381](https://github.com/alexhaller/HeliosEasyControls3_HA/commit/248d381738889e0a7758428c6baaa426a1a12dee))
+
 ## [3.5.3](https://github.com/alexhaller/HeliosEasyControls3_HA/compare/v3.5.2...v3.5.3) (2026-11-27)
 
 ### Bug Fixes
