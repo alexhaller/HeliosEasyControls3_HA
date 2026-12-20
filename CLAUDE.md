@@ -14,7 +14,8 @@ Key files:
 - [const.py](custom_components/helios_easycontrols3/const.py) — shared constants (`DOMAIN`, etc.)
 - [kwl_states.py](custom_components/helios_easycontrols3/kwl_states.py) — enums for the KWL operating modes and the cell state. Their member names (`AtHome`, `HeatRecovery`, …) are entity states and select options: never rename them.
 - [device_list.py](custom_components/helios_easycontrols3/device_list.py) — model and type names by the codes the unit reports
-- Platform modules: `sensor.py`, `number.py`, `select.py`, `switch.py`, `time.py`
+- Platform modules: `binary_sensor.py`, `date.py`, `fan.py`, `number.py`, `select.py`, `sensor.py`, `switch.py`, `time.py`
+- `strings.json` / `translations/en.json` (identical) and `translations/de.json` — config flow, error texts and every entity name; `icons.json` — every entity icon
 
 ## Register mapping — never guess, always verify
 
@@ -67,6 +68,23 @@ acknowledgement. `_check_write_response` raises `WriteRejected` for this; never
 downgrade that back to a log line.
 
 ## Project-specific notes
+
+- **Entity names and icons live in the translation files, not in the code.** Each entity
+  description has a `translation_key` (lowercase snake_case, hassfest rejects anything else);
+  the name is `entity.<platform>.<translation_key>.name` in `strings.json`, `translations/en.json`
+  and `translations/de.json`, the icon `entity.<platform>.<translation_key>.default` in
+  `icons.json`. A new entity needs the three name entries (and the icon entry, if it has one);
+  `tests/test_translations.py` fails otherwise.
+  Do not set `name=` or `icon=` on a description. The indexed RH/CO2/VOC sensors share one key each
+  and fill `{index}` through `translation_placeholders`.
+- **A description's `key` is not its `translation_key`.** The `key` (`OutsideTemperature`,
+  `atHomeFanSpeed`, …) is part of the entity's unique id, `<serial>_<key>`, and stored in every
+  user's entity registry: never rename one, however un-Pythonic it looks. The English names are
+  equally fixed, because the entity IDs of new installations are derived from them.
+  On a Home Assistant set to German, entities created from then on get their entity ID from the
+  German name (German is one of core's `NATIVE_ENTITY_IDS` languages); existing IDs are kept.
+- **The diagnostics dump** lists the fields of `DeviceState` under their own names; `host`, `url`
+  and `serial_nr` are redacted. Renaming a field changes that output, nothing else.
 
 - **Minimum HA Core is 2026.9.0** (`hacs.json`), because the config flow imports
   `probatio`, which HA only ships from 2026.9 on. It also covers the older floor
