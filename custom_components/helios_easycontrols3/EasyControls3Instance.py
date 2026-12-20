@@ -24,6 +24,10 @@ class DeviceTimeout(HomeAssistantError, TimeoutError):
     """The device accepted the connection but did not answer in time."""
 
 
+class InvalidReply(HomeAssistantError):
+    """The reply is too short to be a unit's read frame."""
+
+
 # Upper bound for one connect + request + reply round trip. A unit that accepts
 # the socket but never answers would otherwise block polling and, through the
 # lock, every write behind it.
@@ -157,6 +161,10 @@ _BUF_MEASURED_EXTRACT = 291
 _BUF_CF_LIMITER_ACTIVE = 293
 _BUF_CF_SUPPLY_FANLOAD = 294
 _BUF_CF_EXTRACT_FANLOAD = 295
+
+# The ranges up to the constant-flow marker are in every reply and are read
+# without a check, so a reply has to reach at least that word.
+_MIN_REPLY_WORDS = _BUF_CONSTANT_FLOW + 1
 
 # Extended block (reg_start=46000). The ranges for absent hardware — notably the
 # two tornado blocks of a post-heater module — are omitted from the reply, so
@@ -530,6 +538,17 @@ class EasyControls3Instance:
         self._parseData(response)
 
     def _parseData(self, data: bytes) -> None:
+        # Checked once up front: a short reply must not leave the instance half
+        # updated by the parsers that ran before the missing word.
+        if len(data) < _MIN_REPLY_WORDS * 2:
+            raise InvalidReply(
+                translation_domain=DOMAIN,
+                translation_key="invalid_reply",
+                translation_placeholders={
+                    "length": str(len(data)),
+                    "minimum": str(_MIN_REPLY_WORDS * 2),
+                },
+            )
         self._parse_device_info(data)
         self._parse_hw_state(data)
         self._parse_sw_state(data)
@@ -705,6 +724,7 @@ class EasyControls3Instance:
         self._cfFanSpeedUnit = None
         self._cfSupported = (
             _word(data, _BUF_CONSTANT_FLOW) == _CONSTANT_FLOW_RANGE_WORDS
+            and len(data) // 2 >= _BUF_CONSTANT_FLOW + _CONSTANT_FLOW_RANGE_WORDS
             and self._firmwareVersion is not None
             and self._firmwareVersion >= _CF_MIN_FIRMWARE
         )
@@ -1007,7 +1027,7 @@ class EasyControls3Instance:
             response = await self._exchangeData(_READ_REQUEST)
             self._parseData(response)
             return True
-        except (OSError, WebSocketException, IndexError):
+        except (OSError, WebSocketException, InvalidReply):
             # Unreachable, no reply in time (TimeoutError is an OSError), not a
             # WebSocket peer, or a reply too short to be a unit's frame. Anything
             # else is a bug and propagates to the config flow's "unknown" error.

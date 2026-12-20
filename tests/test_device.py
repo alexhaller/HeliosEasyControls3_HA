@@ -12,6 +12,7 @@ from websockets.exceptions import ConnectionClosedError
 from custom_components.helios_easycontrols3.EasyControls3Instance import (
     _WRITE_OK,
     EasyControls3Instance,
+    InvalidReply,
     WriteRejected,
     _minutes_to_time,
 )
@@ -84,6 +85,30 @@ def test_constant_flow_needs_its_range_marker() -> None:
 def test_extended_block_skipped_when_layout_differs() -> None:
     assert _parsed(_frame()).TimedFunctionEnabled is False
     assert _parsed(_frame(markers={**MARKERS, 497: 170})).TimedFunctionEnabled is None
+
+
+@pytest.mark.parametrize("length", [0, 2, 36, 281 * 2, 281 * 2 + 1])
+def test_short_reply_is_rejected_before_anything_is_parsed(length: int) -> None:
+    """The constant-flow marker (word 281) is the last word every parse reads."""
+    device = EasyControls3Instance(HOST)
+    with pytest.raises(InvalidReply) as excinfo:
+        device._parseData(_frame()[:length])
+    assert excinfo.value.translation_key == "invalid_reply"
+    assert excinfo.value.translation_placeholders == {
+        "length": str(length),
+        "minimum": "564",
+    }
+    # Not even the device info at the start of the frame was taken over
+    assert device.serialNR is None
+    assert device.firmwareVersion is None
+
+
+def test_short_reply_keeps_the_last_parsed_state() -> None:
+    device = _parsed(_frame())
+    with pytest.raises(InvalidReply):
+        device._parseData(_frame((1, 1, 0))[:100])
+    assert device.firmwareVersion == "1.0.29"
+    assert device.cfSupported
 
 
 def test_unknown_device_codes(caplog: pytest.LogCaptureFixture) -> None:

@@ -33,6 +33,9 @@
     "device_timeout": {
       "message": "The device at {url} did not reply within {timeout} s."
     },
+    "invalid_reply": {
+      "message": "The device sent a reply of {length} bytes, shorter than the {minimum} bytes of a read frame."
+    },
     "intensive_duration_unknown": {
       "message": "The intensive mode duration is not known yet. Wait for the next update and try again."
     },
