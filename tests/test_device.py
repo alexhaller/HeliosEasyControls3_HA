@@ -111,6 +111,40 @@ def test_short_reply_keeps_the_last_parsed_state() -> None:
     assert device.cfSupported
 
 
+@pytest.mark.parametrize("words", [282, 290, 296])
+def test_reply_ending_inside_the_constant_flow_range(words: int) -> None:
+    device = _parsed(_frame()[: words * 2])
+    assert device.firmwareVersion == "1.0.29"
+    assert not device.cfSupported
+    assert device.cfBaseAirflow("home_supply") is None
+
+
+def test_reply_ending_after_the_constant_flow_range() -> None:
+    device = _parsed(_frame()[: 297 * 2])
+    assert device.cfSupported
+    assert device.cfBaseAirflow("home_supply") == 50
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        497,  # ends right before the weekly schedule marker
+        498,  # the weekly schedule does not fit
+        666,  # ends right before the extended range marker
+        667,  # the extended range does not fit
+        704,  # one word short of the extended range
+    ],
+)
+def test_extended_block_skipped_when_it_does_not_fit(words: int) -> None:
+    data = bytearray(_frame())
+    data[(666 + 21) * 2 + 1] = 1  # timed function enabled
+    assert _parsed(bytes(data)).TimedFunctionEnabled is True
+
+    device = _parsed(bytes(data[: words * 2]))
+    assert device.firmwareVersion == "1.0.29"
+    assert device.TimedFunctionEnabled is None
+
+
 def test_unknown_device_codes(caplog: pytest.LogCaptureFixture) -> None:
     data = bytearray(_frame())
     data[17 * 2 + 1] = 250  # machine model

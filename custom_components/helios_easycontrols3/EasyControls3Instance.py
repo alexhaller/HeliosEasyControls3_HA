@@ -329,15 +329,18 @@ def _find_extended_start(data: bytes) -> int | None:
     """
     total = len(data) // 2
     # The walk starts from a fixed offset, so confirm the layout up to it first.
-    if _word(data, _BUF_WEEKLY_SCHEDULE) != _WEEKLY_SCHEDULE_RANGE_WORDS:
+    if (
+        total <= _BUF_WEEKLY_SCHEDULE
+        or _word(data, _BUF_WEEKLY_SCHEDULE) != _WEEKLY_SCHEDULE_RANGE_WORDS
+    ):
         return None
     offset = _BUF_WEEKLY_SCHEDULE
     while offset < total:
         length = _word(data, offset)
-        if length == _EXTENDED_RANGE_WORDS:
-            return offset
         if length <= 0 or offset + length > total:
             return None
+        if length == _EXTENDED_RANGE_WORDS:
+            return offset
         offset += length
     return None
 
