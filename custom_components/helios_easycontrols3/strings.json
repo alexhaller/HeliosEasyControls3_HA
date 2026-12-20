@@ -45,6 +45,9 @@
     "individual_fan_speed": {
       "message": "The fan speed of the Individual mode is set with the Individual Supply/Extract Fan Speed numbers."
     },
+    "date_out_of_range": {
+      "message": "The unit stores dates from {minimum} to {maximum} only."
+    },
     "update_failed": {
       "message": "Error communicating with the device: {error}"
     }

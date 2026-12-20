@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from homeassistant.components.date import DateEntity, DateEntityDescription
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -14,9 +15,14 @@ from . import (
     EasyControls3ConfigEntry,
     EasyControls3Coordinator,
 )
+from .const import DOMAIN
 from .EasyControls3Instance import EasyControls3Instance
 
 PARALLEL_UPDATES = 1
+
+# The unit keeps the year in one byte, counted from 2000
+_MIN_DATE = datetime.date(2000, 1, 1)
+_MAX_DATE = datetime.date(2255, 12, 31)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -71,5 +77,14 @@ class EasyControls3Date(EasyControls3BaseEntity, DateEntity):
         return self.entity_description.value_fn(self._device)
 
     async def async_set_value(self, value: datetime.date) -> None:
+        if not _MIN_DATE <= value <= _MAX_DATE:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="date_out_of_range",
+                translation_placeholders={
+                    "minimum": _MIN_DATE.isoformat(),
+                    "maximum": _MAX_DATE.isoformat(),
+                },
+            )
         await self.entity_description.set_fn(self._device, value)
         await self.coordinator.async_request_refresh()

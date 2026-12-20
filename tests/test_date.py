@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 
 import pytest
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.helios_easycontrols3 import date
 from custom_components.helios_easycontrols3.date import DATES, EasyControls3Date
@@ -61,3 +62,42 @@ async def test_setting_writes_the_date(key: str) -> None:
         datetime.date(2027, 1, 2)
     )
     coordinator.async_request_refresh.assert_awaited_once_with()
+
+
+@pytest.mark.parametrize("key", TIMED_FUNCTION)
+@pytest.mark.parametrize(
+    "value", [datetime.date(2000, 1, 1), datetime.date(2255, 12, 31)]
+)
+async def test_first_and_last_storable_date_are_written(
+    key: str, value: datetime.date
+) -> None:
+    device = mock_device()
+    entity = EasyControls3Date(mock_coordinator(device), DESCRIPTIONS[key])
+
+    await entity.async_set_value(value)
+
+    getattr(device, TIMED_FUNCTION[key][1]).assert_awaited_once_with(value)
+
+
+@pytest.mark.parametrize("key", TIMED_FUNCTION)
+@pytest.mark.parametrize(
+    "value", [datetime.date(1999, 12, 31), datetime.date(2256, 1, 1)]
+)
+async def test_date_the_unit_cannot_store_is_rejected(
+    key: str, value: datetime.date
+) -> None:
+    """The year goes into one byte counted from 2000."""
+    device = mock_device()
+    coordinator = mock_coordinator(device)
+    entity = EasyControls3Date(coordinator, DESCRIPTIONS[key])
+
+    with pytest.raises(ServiceValidationError) as excinfo:
+        await entity.async_set_value(value)
+
+    assert excinfo.value.translation_key == "date_out_of_range"
+    assert excinfo.value.translation_placeholders == {
+        "minimum": "2000-01-01",
+        "maximum": "2255-12-31",
+    }
+    getattr(device, TIMED_FUNCTION[key][1]).assert_not_awaited()
+    coordinator.async_request_refresh.assert_not_awaited()
