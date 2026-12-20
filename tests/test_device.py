@@ -6,7 +6,7 @@ import datetime
 from unittest.mock import AsyncMock
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from websockets.exceptions import ConnectionClosedError
 
 from custom_components.helios_easycontrols3.EasyControls3Instance import (
@@ -267,6 +267,37 @@ async def test_switch_to_unknown_duration_is_a_clean_error() -> None:
     with pytest.raises(HomeAssistantError) as excinfo:
         await device.switchMode(KWLState.Intensive)
     assert excinfo.value.translation_key == "intensive_duration_unknown"
+    device._exchangeData.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("mode", "register"),
+    [
+        (KWLState.AtHome, 0x501B),
+        (KWLState.Away, 0x5015),
+        (KWLState.Intensive, 0x5021),
+    ],
+)
+async def test_fan_speed_is_written_to_the_register_of_its_mode(
+    mode: KWLState, register: int
+) -> None:
+    device = EasyControls3Instance(HOST)
+    device._exchangeData = AsyncMock(return_value=_WRITE_OK)
+
+    await device.setFanSpeed(55, mode)
+
+    sent = device._exchangeData.await_args.args[0]
+    assert device._build_write_command((register, 55)) == sent
+
+
+async def test_individual_fan_speed_is_refused_instead_of_dropped() -> None:
+    device = EasyControls3Instance(HOST)
+    device._exchangeData = AsyncMock(return_value=_WRITE_OK)
+
+    with pytest.raises(ServiceValidationError) as excinfo:
+        await device.setFanSpeed(55, KWLState.Individual)
+
+    assert excinfo.value.translation_key == "individual_fan_speed"
     device._exchangeData.assert_not_awaited()
 
 

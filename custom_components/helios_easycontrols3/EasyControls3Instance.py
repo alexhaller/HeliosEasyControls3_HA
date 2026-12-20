@@ -5,7 +5,7 @@ import asyncio
 import datetime
 import logging
 
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
 
@@ -834,8 +834,11 @@ class EasyControls3Instance:
 
     async def setFanSpeed(self, requestedFanSpeed: int, mode: KWLState) -> None:
         if mode not in _FAN_SPEED_REG:
-            LOGGER.debug("setFanSpeed: Individual mode is not supported")
-            return
+            # Individual mode has separate supply and extract speeds
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="individual_fan_speed",
+            )
         response = await self._exchangeData(
             self._build_write_command(
                 (_FAN_SPEED_REG[mode], self.checkFanSpeedLimit(requestedFanSpeed))
