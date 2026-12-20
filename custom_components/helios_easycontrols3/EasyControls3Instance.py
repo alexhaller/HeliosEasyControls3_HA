@@ -62,7 +62,6 @@ _BUF_RH_LEVEL = 70
 _BUF_CO2_LEVEL = 71
 _BUF_RH_VALUE = 74
 _BUF_CO2_VALUE = 75
-_BUF_MULTISENSOR_CO2 = 79
 _BUF_MULTISENSOR_TEMP = 80
 _BUF_MULTISENSOR_RH = 81
 _BUF_RH_SENSOR_0 = 84  # ..89
@@ -810,7 +809,7 @@ class EasyControls3Instance:
             cmd = self._build_write_command(
                 (_REG_BOOST_TIMER, duration), (_REG_INDIVIDUAL_TIMER, 0)
             )
-        elif wantedKWLState is KWLState.Individual:
+        else:  # KWLState.Individual, the one remaining mode
             if self._individualModeDuration is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN,
@@ -823,8 +822,6 @@ class EasyControls3Instance:
             cmd = self._build_write_command(
                 (_REG_BOOST_TIMER, 0), (_REG_INDIVIDUAL_TIMER, duration)
             )
-        else:
-            raise TypeError("wantedKWLState must be an instance of KWLState Enum")
         response = await self._exchangeData(cmd)
         self._check_write_response(response, "mode switch")
 

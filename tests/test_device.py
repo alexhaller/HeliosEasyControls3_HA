@@ -188,6 +188,29 @@ async def test_individual_mode_uses_configured_duration() -> None:
     assert device._build_write_command((0x1204, 0), (0x1205, 15)) == sent
 
 
+@pytest.mark.parametrize(
+    ("mode", "items"),
+    [
+        (KWLState.AtHome, ((0x1201, 0), (0x1204, 0), (0x1205, 0))),
+        (KWLState.Away, ((0x1201, 1), (0x1204, 0), (0x1205, 0))),
+        (KWLState.Intensive, ((0x1204, 30), (0x1205, 0))),
+        (KWLState.Individual, ((0x1204, 0), (0x1205, 15))),
+    ],
+)
+async def test_every_mode_has_its_own_switch_command(
+    mode: KWLState, items: tuple[tuple[int, int], ...]
+) -> None:
+    device = _parsed(_frame())
+    device._intensivDuration = datetime.time(0, 30)
+    device._individualModeDuration = datetime.time(0, 15)
+    device._exchangeData = AsyncMock(return_value=_WRITE_OK)
+
+    await device.switchMode(mode)
+
+    sent = device._exchangeData.await_args.args[0]
+    assert device._build_write_command(*items) == sent
+
+
 @pytest.mark.parametrize("unit", [0, 1, 2, 255, 256, 65535])
 def test_constant_flow_unit_reads_full_word(unit: int) -> None:
     data = bytearray(_frame())
