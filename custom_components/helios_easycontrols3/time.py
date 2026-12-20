@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import time
 
-from homeassistant.components.time import TimeEntity
+from homeassistant.components.time import TimeEntity, TimeEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -18,6 +19,35 @@ from .EasyControls3Instance import EasyControls3Instance
 PARALLEL_UPDATES = 1
 
 
+@dataclass(frozen=True, kw_only=True)
+class EasyControls3TimeDescription(TimeEntityDescription):
+    entity_category: EntityCategory | None = EntityCategory.CONFIG
+    value_fn: Callable[[EasyControls3Instance], time | None]
+    set_fn: Callable[[EasyControls3Instance, time], Awaitable[None]]
+
+
+TIMES: tuple[EasyControls3TimeDescription, ...] = (
+    EasyControls3TimeDescription(
+        key="intensiveDuration",
+        name="Intensive Mode Duration",
+        value_fn=lambda d: d.IntensivDuration,
+        set_fn=lambda d, v: d.setIntensiveDuration(v),
+    ),
+    EasyControls3TimeDescription(
+        key="extraModeDuration",
+        name="Extra Mode Duration",
+        value_fn=lambda d: d.ExtraModeDuration,
+        set_fn=lambda d, v: d.setExtraModeDuration(v),
+    ),
+    EasyControls3TimeDescription(
+        key="individualModeDuration",
+        name="Individual Mode Duration",
+        value_fn=lambda d: d.IndividualModeDuration,
+        set_fn=lambda d, v: d.setIndividualModeDuration(v),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: EasyControls3ConfigEntry,
@@ -25,53 +55,26 @@ async def async_setup_entry(
 ) -> None:
     coordinator = config_entry.runtime_data
     async_add_entities(
-        [
-            DurationEntity(
-                coordinator,
-                "intensiveDuration",
-                "Intensive Mode Duration",
-                lambda d: d.IntensivDuration,
-                lambda d, v: d.setIntensiveDuration(v),
-            ),
-            DurationEntity(
-                coordinator,
-                "extraModeDuration",
-                "Extra Mode Duration",
-                lambda d: d.ExtraModeDuration,
-                lambda d, v: d.setExtraModeDuration(v),
-            ),
-            DurationEntity(
-                coordinator,
-                "individualModeDuration",
-                "Individual Mode Duration",
-                lambda d: d.IndividualModeDuration,
-                lambda d, v: d.setIndividualModeDuration(v),
-            ),
-        ]
+        [EasyControls3Time(coordinator, description) for description in TIMES]
     )
 
 
-class DurationEntity(EasyControls3BaseEntity, TimeEntity):
-    entity_category = EntityCategory.CONFIG
+class EasyControls3Time(EasyControls3BaseEntity, TimeEntity):
+    entity_description: EasyControls3TimeDescription
 
     def __init__(
         self,
         coordinator: EasyControls3Coordinator,
-        unique_suffix: str,
-        name: str,
-        getter: Callable[[EasyControls3Instance], time | None],
-        setter: Callable[[EasyControls3Instance, time], Awaitable[None]],
+        description: EasyControls3TimeDescription,
     ) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_{unique_suffix}"
-        self._attr_name = name
-        self._getter = getter
-        self._setter = setter
+        self.entity_description = description
+        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
 
     @property
     def native_value(self) -> time | None:
-        return self._getter(self._device)
+        return self.entity_description.value_fn(self._device)
 
     async def async_set_value(self, value: time) -> None:
-        await self._setter(self._device, value)
+        await self.entity_description.set_fn(self._device, value)
         await self.coordinator.async_request_refresh()

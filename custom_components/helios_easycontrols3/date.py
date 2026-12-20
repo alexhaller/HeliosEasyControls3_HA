@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
-from homeassistant.components.date import DateEntity
+from homeassistant.components.date import DateEntity, DateEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -18,6 +19,30 @@ from .EasyControls3Instance import EasyControls3Instance
 PARALLEL_UPDATES = 1
 
 
+@dataclass(frozen=True, kw_only=True)
+class EasyControls3DateDescription(DateEntityDescription):
+    entity_category: EntityCategory | None = EntityCategory.CONFIG
+    icon: str | None = "mdi:calendar-range"
+    value_fn: Callable[[EasyControls3Instance], datetime.date | None]
+    set_fn: Callable[[EasyControls3Instance, datetime.date], Awaitable[None]]
+
+
+DATES: tuple[EasyControls3DateDescription, ...] = (
+    EasyControls3DateDescription(
+        key="timedFunctionStart",
+        name="Timed Function Start",
+        value_fn=lambda d: d.TimedFunctionStart,
+        set_fn=lambda d, v: d.setTimedFunctionStart(v),
+    ),
+    EasyControls3DateDescription(
+        key="timedFunctionEnd",
+        name="Timed Function End",
+        value_fn=lambda d: d.TimedFunctionEnd,
+        set_fn=lambda d, v: d.setTimedFunctionEnd(v),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: EasyControls3ConfigEntry,
@@ -25,47 +50,26 @@ async def async_setup_entry(
 ) -> None:
     coordinator = config_entry.runtime_data
     async_add_entities(
-        [
-            SettingDate(
-                coordinator,
-                "timedFunctionStart",
-                "Timed Function Start",
-                lambda d: d.TimedFunctionStart,
-                lambda d, v: d.setTimedFunctionStart(v),
-            ),
-            SettingDate(
-                coordinator,
-                "timedFunctionEnd",
-                "Timed Function End",
-                lambda d: d.TimedFunctionEnd,
-                lambda d, v: d.setTimedFunctionEnd(v),
-            ),
-        ]
+        [EasyControls3Date(coordinator, description) for description in DATES]
     )
 
 
-class SettingDate(EasyControls3BaseEntity, DateEntity):
-    entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:calendar-range"
+class EasyControls3Date(EasyControls3BaseEntity, DateEntity):
+    entity_description: EasyControls3DateDescription
 
     def __init__(
         self,
         coordinator: EasyControls3Coordinator,
-        unique_suffix: str,
-        name: str,
-        getter: Callable[[EasyControls3Instance], datetime.date | None],
-        setter: Callable[[EasyControls3Instance, datetime.date], Awaitable[None]],
+        description: EasyControls3DateDescription,
     ) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{self._device.serialNR}_{unique_suffix}"
-        self._attr_name = name
-        self._getter = getter
-        self._setter = setter
+        self.entity_description = description
+        self._attr_unique_id = f"{self._device.serialNR}_{description.key}"
 
     @property
     def native_value(self) -> datetime.date | None:
-        return self._getter(self._device)
+        return self.entity_description.value_fn(self._device)
 
     async def async_set_value(self, value: datetime.date) -> None:
-        await self._setter(self._device, value)
+        await self.entity_description.set_fn(self._device, value)
         await self.coordinator.async_request_refresh()
