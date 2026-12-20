@@ -28,7 +28,6 @@ _MAX_DATE = datetime.date(2255, 12, 31)
 @dataclass(frozen=True, kw_only=True)
 class EasyControls3DateDescription(DateEntityDescription):
     entity_category: EntityCategory | None = EntityCategory.CONFIG
-    icon: str | None = "mdi:calendar-range"
     value_fn: Callable[[EasyControls3Instance], datetime.date | None]
     set_fn: Callable[[EasyControls3Instance, datetime.date], Awaitable[None]]
     available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True

@@ -46,7 +46,6 @@ def _fan_speed(
     return EasyControls3NumberDescription(
         key=key,
         translation_key=translation_key,
-        icon="mdi:fan",
         native_min_value=1.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
@@ -210,7 +209,6 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     EasyControls3NumberDescription(
         key="extractFanBalance",
         translation_key="extract_fan_balance",
-        icon="mdi:scale-balance",
         native_min_value=0.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
@@ -220,7 +218,6 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     EasyControls3NumberDescription(
         key="supplyFanBalance",
         translation_key="supply_fan_balance",
-        icon="mdi:scale-balance",
         native_min_value=0.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
@@ -230,7 +227,6 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     EasyControls3NumberDescription(
         key="maxFanSpeedExtract",
         translation_key="max_fan_speed_extract",
-        icon="mdi:fan-speed-3",
         native_min_value=1.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
@@ -240,7 +236,6 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     EasyControls3NumberDescription(
         key="maxFanSpeedSupply",
         translation_key="max_fan_speed_supply",
-        icon="mdi:fan-speed-3",
         native_min_value=1.0,
         native_max_value=100.0,
         native_unit_of_measurement=PERCENTAGE,
@@ -286,7 +281,6 @@ NUMBERS: tuple[EasyControls3NumberDescription, ...] = (
     EasyControls3NumberDescription(
         key="filterReminderAutoTime",
         translation_key="filter_reminder_auto_time",
-        icon="mdi:bell-cog-outline",
         native_min_value=1.0,
         native_max_value=365.0,
         entity_registry_enabled_default=False,
@@ -299,7 +293,6 @@ CONSTANT_FLOW_NUMBERS: tuple[EasyControls3NumberDescription, ...] = tuple(
     EasyControls3NumberDescription(
         key=f"cfBaseAirflow_{key}",
         translation_key=f"cf_base_airflow_{key}",
-        icon="mdi:air-filter",
         native_min_value=0.0,
         native_max_value=300.0,
         entity_registry_enabled_default=False,

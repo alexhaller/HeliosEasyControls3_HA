@@ -34,7 +34,8 @@ class VentilationFan(EasyControls3BaseEntity, FanEntity):
     fan speed numbers do, so voice assistants and fan cards can drive the unit.
     """
 
-    _attr_icon = "mdi:hvac"
+    # Only for the icon in icons.json; the entity itself takes the device name
+    _attr_translation_key = "ventilation"
     _attr_supported_features = (
         FanEntityFeature.SET_SPEED
         | FanEntityFeature.PRESET_MODE

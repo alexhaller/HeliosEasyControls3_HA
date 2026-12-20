@@ -37,7 +37,6 @@ def _register_select(
     value_to_option: dict[int, str],
     value_fn: Callable[[EasyControls3Instance], int | None],
     set_fn: Callable[[EasyControls3Instance, int], Awaitable[None]],
-    icon: str | None = None,
     available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
 ) -> EasyControls3SelectDescription:
     """Describe a setting whose register values map to named options."""
@@ -52,7 +51,6 @@ def _register_select(
     return EasyControls3SelectDescription(
         key=key,
         translation_key=translation_key,
-        icon=icon,
         entity_category=EntityCategory.CONFIG,
         options=list(value_to_option.values()),
         value_fn=current_option,
@@ -100,7 +98,6 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
         {0: "At Home", 1: "Away", 2: "Standby"},
         lambda d: d.state.timed_function_mode,
         lambda d, v: d.set_timed_function_mode(v),
-        icon="mdi:airplane-clock",
         available_fn=lambda d: d.state.extended_supported,
     ),
 )

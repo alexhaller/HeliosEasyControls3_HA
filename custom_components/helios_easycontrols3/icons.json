@@ -1,0 +1,153 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "defrosting": {
+        "default": "mdi:snowflake"
+      },
+      "bypass_open": {
+        "default": "mdi:valve-open"
+      },
+      "io_heater": {
+        "default": "mdi:radiator"
+      },
+      "io_extra_heater": {
+        "default": "mdi:radiator"
+      }
+    },
+    "date": {
+      "timed_function_start": {
+        "default": "mdi:calendar-range"
+      },
+      "timed_function_end": {
+        "default": "mdi:calendar-range"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "default": "mdi:hvac"
+      }
+    },
+    "number": {
+      "at_home_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "away_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "intensive_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "individual_extract_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "individual_supply_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "extra_extract_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "extra_supply_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "extract_fan_balance": {
+        "default": "mdi:scale-balance"
+      },
+      "supply_fan_balance": {
+        "default": "mdi:scale-balance"
+      },
+      "max_fan_speed_extract": {
+        "default": "mdi:fan-speed-3"
+      },
+      "max_fan_speed_supply": {
+        "default": "mdi:fan-speed-3"
+      },
+      "filter_reminder_auto_time": {
+        "default": "mdi:bell-cog-outline"
+      },
+      "cf_base_airflow_away_supply": {
+        "default": "mdi:air-filter"
+      },
+      "cf_base_airflow_away_extract": {
+        "default": "mdi:air-filter"
+      },
+      "cf_base_airflow_home_supply": {
+        "default": "mdi:air-filter"
+      },
+      "cf_base_airflow_home_extract": {
+        "default": "mdi:air-filter"
+      },
+      "cf_base_airflow_boost_supply": {
+        "default": "mdi:air-filter"
+      },
+      "cf_base_airflow_boost_extract": {
+        "default": "mdi:air-filter"
+      }
+    },
+    "select": {
+      "timed_function_mode": {
+        "default": "mdi:airplane-clock"
+      }
+    },
+    "sensor": {
+      "current_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "extract_fan_rpm": {
+        "default": "mdi:fan"
+      },
+      "supply_fan_rpm": {
+        "default": "mdi:fan"
+      },
+      "cell_state": {
+        "default": "mdi:heat-wave"
+      },
+      "filter_changed": {
+        "default": "mdi:calendar-sync-outline"
+      },
+      "filter_due": {
+        "default": "mdi:calendar-alert-outline"
+      },
+      "filter_remaining_days": {
+        "default": "mdi:calendar-clock"
+      },
+      "total_uptime_years": {
+        "default": "mdi:timer-outline"
+      },
+      "total_uptime_hours": {
+        "default": "mdi:timer-outline"
+      },
+      "current_uptime_hours": {
+        "default": "mdi:timer-outline"
+      },
+      "heat_recovery_efficiency": {
+        "default": "mdi:heat-wave"
+      },
+      "extra_timer_remaining": {
+        "default": "mdi:timer-outline"
+      },
+      "boost_timer_remaining": {
+        "default": "mdi:timer-outline"
+      },
+      "individual_timer_remaining": {
+        "default": "mdi:timer-outline"
+      },
+      "io_extract_fan": {
+        "default": "mdi:fan"
+      },
+      "io_supply_fan": {
+        "default": "mdi:fan"
+      }
+    },
+    "switch": {
+      "weekly_timer_switch": {
+        "default": "mdi:calendar-clock"
+      },
+      "filter_reminder_enabled": {
+        "default": "mdi:bell-outline"
+      },
+      "timed_function_enabled": {
+        "default": "mdi:airplane-clock"
+      }
+    }
+  }
+}

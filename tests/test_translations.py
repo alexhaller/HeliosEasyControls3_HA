@@ -137,3 +137,23 @@ def test_english_names_are_the_former_hard_coded_ones(platform: str, key: str) -
         _name(_load("strings.json"), platform, description)
         == (ENGLISH_NAMES[(platform, key)])
     )
+
+
+def test_every_icon_belongs_to_an_entity() -> None:
+    """icons.json is the only place icons are set, keyed like the names."""
+    icons = _load("icons.json")["entity"]
+    keys = {
+        platform: {description.translation_key for description in descriptions}
+        for platform, descriptions in DESCRIPTIONS.items()
+    }
+    keys["fan"] = {"ventilation"}
+
+    assert set(icons) <= set(keys)
+    for platform, entries in icons.items():
+        assert set(entries) <= keys[platform], platform
+        for key, entry in entries.items():
+            assert set(entry) == {"default"}, key
+            assert re.fullmatch(r"mdi:[a-z0-9-]+", entry["default"]), key
+    for descriptions in DESCRIPTIONS.values():
+        assert all(description.icon is None for description in descriptions)
+    assert icons["fan"] == {"ventilation": {"default": "mdi:hvac"}}

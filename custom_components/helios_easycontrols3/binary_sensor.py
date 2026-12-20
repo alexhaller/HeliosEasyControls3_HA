@@ -54,7 +54,6 @@ BINARY_SENSORS: tuple[EasyControls3BinarySensorDescription, ...] = (
         key="Defrosting",
         translation_key="defrosting",
         device_class=BinarySensorDeviceClass.COLD,
-        icon="mdi:snowflake",
         value_fn=lambda d: d.state.defrosting,
     ),
     EasyControls3BinarySensorDescription(
@@ -67,7 +66,6 @@ BINARY_SENSORS: tuple[EasyControls3BinarySensorDescription, ...] = (
         key="BypassOpen",
         translation_key="bypass_open",
         device_class=BinarySensorDeviceClass.OPENING,
-        icon="mdi:valve-open",
         value_fn=lambda d: d.state.bypass_open,
     ),
     EasyControls3BinarySensorDescription(
@@ -79,13 +77,11 @@ BINARY_SENSORS: tuple[EasyControls3BinarySensorDescription, ...] = (
     EasyControls3BinarySensorDescription(
         key="ioHeater",
         translation_key="io_heater",
-        icon="mdi:radiator",
         value_fn=lambda d: d.state.io_heater,
     ),
     EasyControls3BinarySensorDescription(
         key="ioExtraHeater",
         translation_key="io_extra_heater",
-        icon="mdi:radiator",
         value_fn=lambda d: d.state.io_extra_heater,
     ),
     _diagnostic(

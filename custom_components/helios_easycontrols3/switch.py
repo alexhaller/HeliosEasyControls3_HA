@@ -48,14 +48,12 @@ SWITCHES: tuple[EasyControls3SwitchDescription, ...] = (
     EasyControls3SwitchDescription(
         key="weeklyTimerSwitch",
         translation_key="weekly_timer_switch",
-        icon="mdi:calendar-clock",
         value_fn=lambda d: d.state.weekly_timer_enabled,
         set_fn=lambda d, v: d.set_weekly_timer_enabled(v),
     ),
     EasyControls3SwitchDescription(
         key="FilterReminderEnabled",
         translation_key="filter_reminder_enabled",
-        icon="mdi:bell-outline",
         value_fn=lambda d: d.state.filter_reminder_enabled,
         set_fn=lambda d, v: d.set_filter_reminder_enabled(v),
     ),
@@ -104,7 +102,6 @@ SWITCHES: tuple[EasyControls3SwitchDescription, ...] = (
     EasyControls3SwitchDescription(
         key="timedFunctionEnabled",
         translation_key="timed_function_enabled",
-        icon="mdi:airplane-clock",
         value_fn=lambda d: d.state.timed_function_enabled,
         set_fn=lambda d, v: d.set_timed_function_enabled(v),
         available_fn=lambda d: d.state.extended_supported,

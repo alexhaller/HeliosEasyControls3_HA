@@ -112,7 +112,6 @@ def _fan_rpm(
     return EasyControls3SensorDescription(
         key=key,
         translation_key=translation_key,
-        icon="mdi:fan",
         native_unit_of_measurement="RPM",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
@@ -130,7 +129,6 @@ def _uptime(
     return EasyControls3SensorDescription(
         key=key,
         translation_key=translation_key,
-        icon="mdi:timer-outline",
         native_unit_of_measurement=unit,
         state_class=state_class,
         suggested_display_precision=0,
@@ -147,7 +145,6 @@ def _timer_remaining(
     return EasyControls3SensorDescription(
         key=key,
         translation_key=translation_key,
-        icon="mdi:timer-outline",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
@@ -172,7 +169,6 @@ def _diagnostic(
     key: str,
     translation_key: str,
     value_fn: Callable[[EasyControls3Instance], int | None],
-    icon: str | None = None,
     exists_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
     available_fn: Callable[[EasyControls3Instance], bool] = lambda _: True,
 ) -> EasyControls3SensorDescription:
@@ -180,7 +176,6 @@ def _diagnostic(
     return EasyControls3SensorDescription(
         key=key,
         translation_key=translation_key,
-        icon=icon,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         value_fn=value_fn,
@@ -292,7 +287,6 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     EasyControls3SensorDescription(
         key="CurrentFanSpeed",
         translation_key="current_fan_speed",
-        icon="mdi:fan",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
@@ -303,13 +297,11 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     EasyControls3SensorDescription(
         key="CellState",
         translation_key="cell_state",
-        icon="mdi:heat-wave",
         value_fn=_cell_state,
     ),
     EasyControls3SensorDescription(
         key="filterChanged",
         translation_key="filter_changed",
-        icon="mdi:calendar-sync-outline",
         device_class=SensorDeviceClass.DATE,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: d.state.filter_changed,
@@ -317,7 +309,6 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     EasyControls3SensorDescription(
         key="filterDue",
         translation_key="filter_due",
-        icon="mdi:calendar-alert-outline",
         device_class=SensorDeviceClass.DATE,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda d: d.state.filter_due,
@@ -325,7 +316,6 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     EasyControls3SensorDescription(
         key="FilterRemainingDays",
         translation_key="filter_remaining_days",
-        icon="mdi:calendar-clock",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.DAYS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -366,7 +356,6 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
     EasyControls3SensorDescription(
         key="HeatRecoveryEfficiency",
         translation_key="heat_recovery_efficiency",
-        icon="mdi:heat-wave",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
@@ -404,13 +393,11 @@ SENSORS: tuple[EasyControls3SensorDescription, ...] = (
         "ioExtractFan",
         "io_extract_fan",
         lambda d: d.state.io_extract_fan,
-        icon="mdi:fan",
     ),
     _diagnostic(
         "ioSupplyFan",
         "io_supply_fan",
         lambda d: d.state.io_supply_fan,
-        icon="mdi:fan",
     ),
     _diagnostic("rhLevel", "rh_level", lambda d: d.state.rh_level),
     _diagnostic("co2Level", "co2_level", lambda d: d.state.co2_level),
