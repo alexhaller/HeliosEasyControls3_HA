@@ -95,6 +95,39 @@ async def test_user_flow_cannot_connect(hass: HomeAssistant) -> None:
     assert result["errors"] == {"base": "cannot_connect"}
 
 
+def _broken_unit():
+    """Patch the connection test to fail in a way that is not a connection error."""
+
+    async def test_connection(self: EasyControls3Instance) -> bool:
+        raise ValueError("bug")
+
+    return patch.object(EasyControls3Instance, "test_connection", test_connection)
+
+
+async def test_user_flow_unexpected_error(hass: HomeAssistant) -> None:
+    result = await _start(hass, SOURCE_USER)
+    with _broken_unit():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": HOST}
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown"}
+
+
+async def test_reconfigure_unexpected_error(hass: HomeAssistant) -> None:
+    entry = _add_entry(hass)
+    result = await _start(hass, "reconfigure", entry)
+    with _broken_unit():
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"host": NEW_HOST}
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "unknown"}
+    assert entry.data == {"host": HOST}
+
+
 async def test_user_flow_duplicate_host(hass: HomeAssistant) -> None:
     _add_entry(hass)
     result = await _start(hass, SOURCE_USER)

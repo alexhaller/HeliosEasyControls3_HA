@@ -8,7 +8,6 @@ from typing import Any
 import probatio
 from homeassistant import config_entries, exceptions
 from homeassistant.config_entries import ConfigFlowResult
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .const import DOMAIN
@@ -19,7 +18,7 @@ _LOGGER = logging.getLogger(__name__)
 DATA_SCHEMA = probatio.Schema({probatio.Required("host"): str})
 
 
-async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
+async def validate_input(data: dict[str, Any]) -> dict[str, Any]:
     """Validate the user input allows us to connect."""
     host = data["host"].strip().lower()
     easyControlsInstance = EasyControls3Instance(host)
@@ -28,6 +27,20 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
         raise CannotConnect
 
     return {"title": host, "serial": easyControlsInstance.serialNR}
+
+
+async def _async_connect(
+    data: dict[str, Any], errors: dict[str, str]
+) -> dict[str, Any] | None:
+    """Return what validate_input found, or None with the form error recorded."""
+    try:
+        return await validate_input(data)
+    except CannotConnect:
+        errors["base"] = "cannot_connect"
+    except Exception:
+        _LOGGER.exception("Unexpected exception")
+        errors["base"] = "unknown"
+    return None
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -41,15 +54,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle the initial step."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                info = await validate_input(self.hass, user_input)
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
-            else:
-                # Outside the try: the abort is an exception, not an error
+            info = await _async_connect(user_input, errors)
+            if info is not None:
+                # Outside the helper's try: the abort is an exception, not an error
                 await self.async_set_unique_id(info["title"])
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
@@ -73,14 +80,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                info = await validate_input(self.hass, user_input)
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
-            else:
+            info = await _async_connect(user_input, errors)
+            if info is not None:
                 host = info["title"]
                 if any(
                     other.unique_id == host
