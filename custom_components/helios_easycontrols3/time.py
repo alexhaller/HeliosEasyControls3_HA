@@ -29,19 +29,19 @@ class EasyControls3TimeDescription(TimeEntityDescription):
 TIMES: tuple[EasyControls3TimeDescription, ...] = (
     EasyControls3TimeDescription(
         key="intensiveDuration",
-        name="Intensive Mode Duration",
+        translation_key="intensive_duration",
         value_fn=lambda d: d.state.intensive_duration,
         set_fn=lambda d, v: d.set_intensive_duration(v),
     ),
     EasyControls3TimeDescription(
         key="extraModeDuration",
-        name="Extra Mode Duration",
+        translation_key="extra_mode_duration",
         value_fn=lambda d: d.state.extra_mode_duration,
         set_fn=lambda d, v: d.set_extra_mode_duration(v),
     ),
     EasyControls3TimeDescription(
         key="individualModeDuration",
-        name="Individual Mode Duration",
+        translation_key="individual_mode_duration",
         value_fn=lambda d: d.state.individual_mode_duration,
         set_fn=lambda d, v: d.set_individual_mode_duration(v),
     ),

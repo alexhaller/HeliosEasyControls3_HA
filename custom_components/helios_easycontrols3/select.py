@@ -33,7 +33,7 @@ def _state_name(device: EasyControls3Instance) -> str | None:
 
 def _register_select(
     key: str,
-    name: str,
+    translation_key: str,
     value_to_option: dict[int, str],
     value_fn: Callable[[EasyControls3Instance], int | None],
     set_fn: Callable[[EasyControls3Instance, int], Awaitable[None]],
@@ -51,7 +51,7 @@ def _register_select(
 
     return EasyControls3SelectDescription(
         key=key,
-        name=name,
+        translation_key=translation_key,
         icon=icon,
         entity_category=EntityCategory.CONFIG,
         options=list(value_to_option.values()),
@@ -64,14 +64,14 @@ def _register_select(
 SELECTS: tuple[EasyControls3SelectDescription, ...] = (
     EasyControls3SelectDescription(
         key="State",
-        name="KWL State",
+        translation_key="kwl_state",
         options=[state.name for state in KWLState],
         value_fn=_state_name,
         set_fn=lambda d, option: d.switch_mode(KWLState[option]),
     ),
     _register_select(
         "TempControlMode",
-        "Temperature Control Mode",
+        "temp_control_mode",
         # A_CYC_SUPPLY_HEATING_ADJUST_MODE: supply air / extract air / cooling mode
         {0: "Supply", 1: "Extract", 2: "Extract+"},
         lambda d: d.state.supply_heating_adjust_mode,
@@ -79,7 +79,7 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
     ),
     _register_select(
         "heatExchanger",
-        "Heat Exchanger",
+        "heat_exchanger",
         # A_CYC_CELL_TYPE: 0=aluminium is not offered on Helios units
         {1: "Plastic", 2: "Enthalpy"},
         lambda d: d.state.heat_exchanger,
@@ -87,7 +87,7 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
     ),
     _register_select(
         "rhLevelMode",
-        "Humidity Control Mode",
+        "rh_level_mode",
         # A_CYC_RH_LEVEL_MODE
         {0: "Automatic", 1: "Manual"},
         lambda d: d.state.rh_level_mode,
@@ -95,7 +95,7 @@ SELECTS: tuple[EasyControls3SelectDescription, ...] = (
     ),
     _register_select(
         "timedFunctionMode",
-        "Timed Function Mode",
+        "timed_function_mode",
         # A_CYC_TIMED_FUNCTION_MODE: the mode the unit holds during the date range
         {0: "At Home", 1: "Away", 2: "Standby"},
         lambda d: d.state.timed_function_mode,

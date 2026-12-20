@@ -26,6 +26,352 @@
       "reconfigure_successful": "The host was updated."
     }
   },
+  "entity": {
+    "binary_sensor": {
+      "defrosting": {
+        "name": "Defrosting"
+      },
+      "emergency_stop": {
+        "name": "Emergency Stop"
+      },
+      "bypass_open": {
+        "name": "Bypass Status"
+      },
+      "io_error": {
+        "name": "Error Output"
+      },
+      "io_heater": {
+        "name": "Heater Active"
+      },
+      "io_extra_heater": {
+        "name": "Extra Heater Active"
+      },
+      "limp_mode": {
+        "name": "Limp Mode"
+      },
+      "constant_airflow_alert": {
+        "name": "Constant Airflow Alert"
+      },
+      "device_enabled": {
+        "name": "Device Enabled"
+      },
+      "tor_connected": {
+        "name": "Post Heater Module Connected"
+      },
+      "cf_limiter_active": {
+        "name": "Constant Flow Limiter Active"
+      }
+    },
+    "date": {
+      "timed_function_start": {
+        "name": "Timed Function Start"
+      },
+      "timed_function_end": {
+        "name": "Timed Function End"
+      }
+    },
+    "number": {
+      "at_home_fan_speed": {
+        "name": "Fan Speed At Home"
+      },
+      "away_fan_speed": {
+        "name": "Fan Speed Away"
+      },
+      "intensive_fan_speed": {
+        "name": "Fan Speed Intensive"
+      },
+      "individual_extract_fan_speed": {
+        "name": "Individual Extract Fan Speed"
+      },
+      "individual_supply_fan_speed": {
+        "name": "Individual Supply Fan Speed"
+      },
+      "extra_extract_fan_speed": {
+        "name": "Extra Extract Fan Speed"
+      },
+      "extra_supply_fan_speed": {
+        "name": "Extra Supply Fan Speed"
+      },
+      "home_air_temp_target": {
+        "name": "Home Air Temp Target"
+      },
+      "away_air_temp_target": {
+        "name": "Away Air Temp Target"
+      },
+      "boost_air_temp_target": {
+        "name": "Intensive Air Temp Target"
+      },
+      "extra_air_temp_target": {
+        "name": "Extra Air Temp Target"
+      },
+      "individual_air_temp_target": {
+        "name": "Individual Air Temp Target"
+      },
+      "max_rh": {
+        "name": "RH Limit"
+      },
+      "max_co2": {
+        "name": "CO2/VOC Limit"
+      },
+      "extract_fan_balance": {
+        "name": "Extract Fan Balance"
+      },
+      "supply_fan_balance": {
+        "name": "Supply Fan Balance"
+      },
+      "max_fan_speed_extract": {
+        "name": "Max Extract Fan Speed"
+      },
+      "max_fan_speed_supply": {
+        "name": "Max Supply Fan Speed"
+      },
+      "post_heater_winter_setpoint": {
+        "name": "Post Heater Winter Setpoint"
+      },
+      "mlv_supply_lower_limit": {
+        "name": "MLV Supply Lower Limit"
+      },
+      "supply_air_defrost_temp": {
+        "name": "Supply Air Defrost Temperature"
+      },
+      "mlv_summer_setpoint": {
+        "name": "MLV Summer Setpoint"
+      },
+      "mlv_winter_setpoint": {
+        "name": "MLV Winter Setpoint"
+      },
+      "filter_reminder_auto_time": {
+        "name": "Filter Reminder Automatic Interval"
+      },
+      "cf_base_airflow_away_supply": {
+        "name": "Base Airflow Away Supply"
+      },
+      "cf_base_airflow_away_extract": {
+        "name": "Base Airflow Away Extract"
+      },
+      "cf_base_airflow_home_supply": {
+        "name": "Base Airflow Home Supply"
+      },
+      "cf_base_airflow_home_extract": {
+        "name": "Base Airflow Home Extract"
+      },
+      "cf_base_airflow_boost_supply": {
+        "name": "Base Airflow Intensive Supply"
+      },
+      "cf_base_airflow_boost_extract": {
+        "name": "Base Airflow Intensive Extract"
+      }
+    },
+    "select": {
+      "kwl_state": {
+        "name": "KWL State"
+      },
+      "temp_control_mode": {
+        "name": "Temperature Control Mode"
+      },
+      "heat_exchanger": {
+        "name": "Heat Exchanger"
+      },
+      "rh_level_mode": {
+        "name": "Humidity Control Mode"
+      },
+      "timed_function_mode": {
+        "name": "Timed Function Mode"
+      }
+    },
+    "sensor": {
+      "outside_temperature": {
+        "name": "Outside Temperature"
+      },
+      "supply_temperature": {
+        "name": "Supply Temperature"
+      },
+      "indoor_temperature": {
+        "name": "Indoor Temperature"
+      },
+      "exhaust_temperature": {
+        "name": "Exhaust Temperature"
+      },
+      "air_rh": {
+        "name": "Air Relative Humidity"
+      },
+      "current_fan_speed": {
+        "name": "Current Fan Speed"
+      },
+      "extract_fan_rpm": {
+        "name": "Extract Fan RPM"
+      },
+      "supply_fan_rpm": {
+        "name": "Supply Fan RPM"
+      },
+      "cell_state": {
+        "name": "Cell State"
+      },
+      "filter_changed": {
+        "name": "Last Filter Change"
+      },
+      "filter_due": {
+        "name": "Next Filter Change"
+      },
+      "filter_remaining_days": {
+        "name": "Filter Remaining Days"
+      },
+      "total_uptime_years": {
+        "name": "Uptime Years Component"
+      },
+      "total_uptime_hours": {
+        "name": "Uptime Hours Component"
+      },
+      "current_uptime_hours": {
+        "name": "Current Uptime Hours"
+      },
+      "rh_sensor_count": {
+        "name": "External RH Sensor Count"
+      },
+      "co2_sensor_count": {
+        "name": "CO2 Sensor Count"
+      },
+      "voc_sensor_count": {
+        "name": "VOC Sensor Count"
+      },
+      "heat_recovery_efficiency": {
+        "name": "Heat Recovery Efficiency"
+      },
+      "extra_timer_remaining": {
+        "name": "Extra Mode Timer Remaining"
+      },
+      "boost_timer_remaining": {
+        "name": "Intensive Mode Timer Remaining"
+      },
+      "individual_timer_remaining": {
+        "name": "Individual Mode Timer Remaining"
+      },
+      "multisensor_temp": {
+        "name": "Multisensor Temperature"
+      },
+      "multisensor_rh": {
+        "name": "Multisensor Humidity"
+      },
+      "co2_value": {
+        "name": "CO2 Value"
+      },
+      "io_extract_fan": {
+        "name": "Extract Fan Output"
+      },
+      "io_supply_fan": {
+        "name": "Supply Fan Output"
+      },
+      "rh_level": {
+        "name": "RH Level"
+      },
+      "co2_level": {
+        "name": "CO2 Level"
+      },
+      "mlv_state": {
+        "name": "MLV State"
+      },
+      "cloud_status": {
+        "name": "Cloud Status"
+      },
+      "supply_airflow": {
+        "name": "Supply Airflow"
+      },
+      "extract_airflow": {
+        "name": "Extract Airflow"
+      },
+      "condensation_prevention": {
+        "name": "Condensation Prevention"
+      },
+      "constant_fan_max": {
+        "name": "Constant Fan Max Value"
+      },
+      "constant_fan_min": {
+        "name": "Constant Fan Min Value"
+      },
+      "constant_fan_balance": {
+        "name": "Constant Fan Balance"
+      },
+      "timed_function_return_mode": {
+        "name": "Timed Function Return Mode"
+      },
+      "rh_sensor": {
+        "name": "RH Sensor {index}"
+      },
+      "co2_sensor": {
+        "name": "CO2 Sensor {index}"
+      },
+      "voc_sensor": {
+        "name": "VOC Sensor {index}"
+      },
+      "measured_supply": {
+        "name": "Measured Supply Airflow"
+      },
+      "measured_extract": {
+        "name": "Measured Extract Airflow"
+      },
+      "cf_supply_fan_load": {
+        "name": "Constant Flow Supply Fan Load"
+      },
+      "cf_extract_fan_load": {
+        "name": "Constant Flow Extract Fan Load"
+      }
+    },
+    "switch": {
+      "on_off_switch": {
+        "name": "On/Off"
+      },
+      "weekly_timer_switch": {
+        "name": "Weekly Timer"
+      },
+      "filter_reminder_enabled": {
+        "name": "Filter Reminder"
+      },
+      "rh_control_home": {
+        "name": "RH Control Home"
+      },
+      "rh_control_away": {
+        "name": "RH Control Away"
+      },
+      "rh_control_boost": {
+        "name": "RH Control Intensive"
+      },
+      "bypass_setting": {
+        "name": "Bypass"
+      },
+      "stepless_bypass": {
+        "name": "Stepless Bypass"
+      },
+      "cool_heat_recovery": {
+        "name": "Cool Recovery"
+      },
+      "extra_enabled": {
+        "name": "Extra Mode Enabled"
+      },
+      "timed_function_enabled": {
+        "name": "Timed Function"
+      },
+      "co2_control_home": {
+        "name": "CO2 Control Home"
+      },
+      "co2_control_away": {
+        "name": "CO2 Control Away"
+      },
+      "co2_control_boost": {
+        "name": "CO2 Control Intensive"
+      }
+    },
+    "time": {
+      "intensive_duration": {
+        "name": "Intensive Mode Duration"
+      },
+      "extra_mode_duration": {
+        "name": "Extra Mode Duration"
+      },
+      "individual_mode_duration": {
+        "name": "Individual Mode Duration"
+      }
+    }
+  },
   "exceptions": {
     "write_rejected": {
       "message": "{context}: the device did not acknowledge the write (response {response})."

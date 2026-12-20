@@ -37,14 +37,14 @@ class EasyControls3DateDescription(DateEntityDescription):
 DATES: tuple[EasyControls3DateDescription, ...] = (
     EasyControls3DateDescription(
         key="timedFunctionStart",
-        name="Timed Function Start",
+        translation_key="timed_function_start",
         value_fn=lambda d: d.state.timed_function_start,
         set_fn=lambda d, v: d.set_timed_function_start(v),
         available_fn=lambda d: d.state.extended_supported,
     ),
     EasyControls3DateDescription(
         key="timedFunctionEnd",
-        name="Timed Function End",
+        translation_key="timed_function_end",
         value_fn=lambda d: d.state.timed_function_end,
         set_fn=lambda d, v: d.set_timed_function_end(v),
         available_fn=lambda d: d.state.extended_supported,
