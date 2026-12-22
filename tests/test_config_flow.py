@@ -251,7 +251,13 @@ async def test_reconfigure_cannot_connect(hass: HomeAssistant) -> None:
 async def test_reconfigure_to_a_hostname_without_a_dot(hass: HomeAssistant) -> None:
     entry = _add_entry(hass)
     result = await _start(hass, "reconfigure", entry)
-    with _unit():
+    with (
+        _unit(),
+        patch(
+            "custom_components.helios_easycontrols3.async_setup_entry",
+            return_value=True,
+        ),
+    ):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"host": "helios"}
         )
