@@ -3,5 +3,7 @@
 # silently backtrack to an older release of it instead of failing.
 pytest
 pytest-cov
-pytest-homeassistant
+# [bluetooth]: the test plugin patches habluetooth in every test; only the extra
+# pins the release this HA version uses, otherwise pip installs the newest one.
+pytest-homeassistant[bluetooth]
 websockets
