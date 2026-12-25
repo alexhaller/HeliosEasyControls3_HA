@@ -33,6 +33,7 @@ pip-audit -r <file with the requirements from manifest.json>
 pytest tests -q -p no:respx -o asyncio_mode=auto -o asyncio_default_fixture_loop_scope=function
 ```
 
+- **Secret scan.** Before every push, run `betterleaks git . --redact --ignore-file .betterleaksignore` on the committed state (version as in `validate.yml`); push only if it finds nothing. Known harmless values are listed by fingerprint in `.betterleaksignore`. A real secret must be revoked: deleting it from the code is not enough. For a made-up value in a test, put `betterleaks:allow` in a comment on that line.
 - `.github/workflows/validate.yml` is the reference for these commands and for the pinned `ruff` and `mypy` versions; bump those deliberately. Install `websockets` and `homeassistant` next to the tools, so that mypy sees the real types.
 - pytest needs `requirements.test.txt` and does not run on Windows (`fcntl`); there, CI is the place where tests are verified. `hassfest` and the HACS check run in CI only.
 - **Requirements** in `manifest.json` stay empty as long as Home Assistant provides the libraries: a second pin can break the system. Add only a package that neither core nor a declared dependency installs.

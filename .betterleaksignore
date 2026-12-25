@@ -1,0 +1,5 @@
+# Known findings of betterleaks that are not secrets of this project.
+# Each line is the SHA-256 fingerprint of one value; any other value still fails the check.
+
+# UI label of a password field in a translation file, not a password
+a51373ab693fca75d23b98e60aaaeb79e95285234d02ee1dc39adfc125d3ffcc
