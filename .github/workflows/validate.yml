@@ -53,6 +53,27 @@ jobs:
           "
           pip-audit -r _reqs_tmp.txt
 
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # scan the whole history, not only the last commit
+          persist-credentials: false
+      # Pinned by checksum. To update, change the version and take the new
+      # checksum from checksums.txt of that betterleaks release.
+      - name: Install betterleaks
+        env:
+          VERSION: "2.0.3"
+          SHA256: 08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/betterleaks.tar.gz" "https://github.com/betterleaks/betterleaks/releases/download/v${VERSION}/betterleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/betterleaks.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/betterleaks.tar.gz" -C "$RUNNER_TEMP" betterleaks
+      - name: betterleaks
+        run: '"$RUNNER_TEMP/betterleaks" git . --redact --ignore-file .betterleaksignore'
+
   tests:
     name: pytest
     runs-on: ubuntu-latest
