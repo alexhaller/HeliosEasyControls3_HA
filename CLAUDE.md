@@ -21,6 +21,8 @@ Key files:
 
 This file is self-contained: everything that applies to this repository is stated here.
 
+**Scope.** Change only what was asked for, and do not add comments to code you leave unchanged. Report anything else you notice instead of changing it.
+
 **Checks.** Run them after every change and fix every finding before the change counts as done. Fix the cause; `# noqa`, `# type: ignore` and warning filters are the last resort.
 
 ```bash
