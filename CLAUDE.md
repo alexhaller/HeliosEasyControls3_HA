@@ -17,6 +17,37 @@ Key files:
 - Platform modules: `binary_sensor.py`, `date.py`, `fan.py`, `number.py`, `select.py`, `sensor.py`, `switch.py`, `time.py`
 - `strings.json` / `translations/en.json` (identical) and `translations/de.json` — config flow, error texts and every entity name; `icons.json` — every entity icon
 
+## Development rules
+
+This file is self-contained: everything that applies to this repository is stated here.
+
+**Checks.** Run them after every change and fix every finding before the change counts as done. Fix the cause; `# noqa`, `# type: ignore` and warning filters are the last resort.
+
+```bash
+ruff check .
+ruff format --check .        # `ruff format .` fixes it
+mypy custom_components/
+pip-audit -r <file with the requirements from manifest.json>
+pytest tests -q -p no:respx -o asyncio_mode=auto -o asyncio_default_fixture_loop_scope=function
+```
+
+- `.github/workflows/validate.yml` is the reference for these commands and for the pinned `ruff` and `mypy` versions; bump those deliberately. Install `websockets` and `homeassistant` next to the tools, so that mypy sees the real types.
+- pytest needs `requirements.test.txt` and does not run on Windows (`fcntl`); there, CI is the place where tests are verified. `hassfest` and the HACS check run in CI only.
+- **Requirements** in `manifest.json` stay empty as long as Home Assistant provides the libraries: a second pin can break the system. Add only a package that neither core nor a declared dependency installs.
+
+**Commits and releases.** Commit messages follow Conventional Commits. A push to `main` runs semantic-release: `feat` → minor, `fix` / `perf` / `revert` → patch, a breaking change → major; `docs`, `chore`, `refactor`, `style`, `test`, `build` and `ci` release nothing. Never edit `version` in `manifest.json` or `CHANGELOG.md` by hand.
+
+**Home Assistant conventions.**
+
+- Python 3.14+, minimum HA Core 2026.9.0 (`hacs.json`). Build schemas with `probatio`, never `voluptuous`: HA replaced it in 2026.9.
+- No blocking I/O in async methods or at module top level; keep `"import_executor": true` in `manifest.json`.
+- Per-entry state lives in `entry.runtime_data`, not in `hass.data[DOMAIN]`. Change a config entry only through `hass.config_entries.async_update_entry()`.
+- Platform entities read from the coordinator, and all device or API access goes through the client class. Declare `PARALLEL_UPDATES` in every platform module: `0` if it only reads, `1` if it writes.
+- Entity unique IDs are stored in every user's registry: never change their format without a migration.
+- Entity names and icons live in `strings.json` / `translations/*.json` and `icons.json` by `translation_key`, not in the code (exception: `_attr_name = None` for the entity that carries the device name).
+- `strings.json` and `translations/en.json` must be identical; `translations/de.json` has the same keys.
+- Services that change credentials or network settings, reset the device, send raw commands or write files are registered with `async_register_admin_service`. Never log tokens, PINs, passwords or raw config entry data.
+
 ## Register mapping — never guess, always verify
 
 Every register address must be justified by the unit's own firmware, not by
@@ -49,7 +80,7 @@ register table in clear text.
 
 **Firmware updates**: check the release notes at
 https://www.heliosventilatoren.de/de/release-notes-easycontrols-3-0 on every
-project review, alongside the dependency audit. A new firmware version can add,
+project review. A new firmware version can add,
 move or drop registers and change the frame layout: if one has come out since the
 last check, regenerate `docs/registers.json` from a unit running it and compare
 the bundle's `RANGE_START_*` / `RANGE_END_*` table before changing any mapping.
