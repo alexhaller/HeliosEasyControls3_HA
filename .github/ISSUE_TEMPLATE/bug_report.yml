@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a problem with the Home Assistant integration.
+body:
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant Core version
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Device model
+      placeholder: "e.g. Helios KWL 360 W"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Device firmware version, if known
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Which action or device state triggers the problem?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect to see, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log excerpt, if available
+      description: Remove credentials, tokens, serial numbers and personal information before posting.
+      render: text
