@@ -15,7 +15,7 @@ Key files:
 - [kwl_states.py](custom_components/helios_easycontrols3/kwl_states.py) — enums for the KWL operating modes and the cell state. Their member names (`AtHome`, `HeatRecovery`, …) are entity states and select options: never rename them.
 - [device_list.py](custom_components/helios_easycontrols3/device_list.py) — model and type names by the codes the unit reports
 - Platform modules: `binary_sensor.py`, `date.py`, `fan.py`, `number.py`, `select.py`, `sensor.py`, `switch.py`, `time.py`
-- `strings.json` / `translations/en.json` (identical) and `translations/de.json` — config flow, error texts and every entity name; `icons.json` — every entity icon
+- `strings.json` / `translations/en.json` (identical) and the German and Hungarian translation files — config flow, error texts and every entity name; `icons.json` — every entity icon
 
 ## Development rules
 
@@ -48,7 +48,7 @@ pytest tests -q -p no:respx -o asyncio_mode=auto -o asyncio_default_fixture_loop
 - Platform entities read from the coordinator, and all device or API access goes through the client class. Declare `PARALLEL_UPDATES` in every platform module: `0` if it only reads, `1` if it writes.
 - Entity unique IDs are stored in every user's registry: never change their format without a migration.
 - Entity names and icons live in `strings.json` / `translations/*.json` and `icons.json` by `translation_key`, not in the code (exception: `_attr_name = None` for the entity that carries the device name).
-- `strings.json` and `translations/en.json` must be identical; `translations/de.json` has the same keys.
+- `strings.json` and `translations/en.json` must be identical; all other translation files must have the same keys and placeholders.
 - Services that change credentials or network settings, reset the device, send raw commands or write files are registered with `async_register_admin_service`. Never log tokens, PINs, passwords or raw config entry data.
 
 ## Register mapping — never guess, always verify
@@ -105,9 +105,9 @@ downgrade that back to a log line.
 
 - **Entity names and icons live in the translation files, not in the code.** Each entity
   description has a `translation_key` (lowercase snake_case, hassfest rejects anything else);
-  the name is `entity.<platform>.<translation_key>.name` in `strings.json`, `translations/en.json`
-  and `translations/de.json`, the icon `entity.<platform>.<translation_key>.default` in
-  `icons.json`. A new entity needs the three name entries (and the icon entry, if it has one);
+  the name is `entity.<platform>.<translation_key>.name` in `strings.json` and every
+  `translations/*.json` file, the icon `entity.<platform>.<translation_key>.default` in
+  `icons.json`. A new entity needs a name in every language (and the icon entry, if it has one);
   `tests/test_translations.py` fails otherwise.
   Do not set `name=` or `icon=` on a description. The indexed RH/CO2/VOC sensors share one key each
   and fill `{index}` through `translation_placeholders`.

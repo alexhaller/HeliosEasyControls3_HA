@@ -1,0 +1,401 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Helios easyControls 3.0",
+        "description": "Add meg a Helios KWL készülék IP-címét vagy gépnevét.",
+        "data": {
+          "host": "IP-cím vagy gépnév"
+        }
+      },
+      "reconfigure": {
+        "title": "A Helios easyControls 3.0 újrakonfigurálása",
+        "description": "Add meg a már beállított Helios KWL készülék új IP-címét vagy gépnevét.",
+        "data": {
+          "host": "IP-cím vagy gépnév"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nem sikerült csatlakozni a készülékhez. Ellenőrizd az IP-címet vagy a gépnevet, majd próbáld újra.",
+      "unknown": "Váratlan hiba történt. A részleteket a naplóban találod.",
+      "wrong_device": "A megadott címen másik készülék található. Ellenőrizd az IP-címet vagy a gépnevet, majd próbáld újra."
+    },
+    "abort": {
+      "already_configured": "Ez a készülék már be van állítva.",
+      "reconfigure_successful": "A készülék címe frissült."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "defrosting": {
+        "name": "Leolvasztás"
+      },
+      "emergency_stop": {
+        "name": "Vészleállítás"
+      },
+      "bypass_open": {
+        "name": "A megkerülő ág állapota"
+      },
+      "io_error": {
+        "name": "Hibajelző kimenet"
+      },
+      "io_heater": {
+        "name": "Fűtés aktív"
+      },
+      "io_extra_heater": {
+        "name": "Kiegészítő fűtés aktív"
+      },
+      "limp_mode": {
+        "name": "Szükségüzem"
+      },
+      "constant_airflow_alert": {
+        "name": "Állandó térfogatáramra vonatkozó figyelmeztetés"
+      },
+      "device_enabled": {
+        "name": "Készülék engedélyezve"
+      },
+      "tor_connected": {
+        "name": "Utófűtő modul csatlakoztatva"
+      },
+      "cf_limiter_active": {
+        "name": "Térfogatáram-korlátozás aktív"
+      }
+    },
+    "date": {
+      "timed_function_start": {
+        "name": "Az időzített funkció kezdete"
+      },
+      "timed_function_end": {
+        "name": "Az időzített funkció vége"
+      }
+    },
+    "number": {
+      "at_home_fan_speed": {
+        "name": "Ventilátorsebesség otthoni üzemmódban"
+      },
+      "away_fan_speed": {
+        "name": "Ventilátorsebesség távolléti üzemmódban"
+      },
+      "intensive_fan_speed": {
+        "name": "Ventilátorsebesség intenzív üzemmódban"
+      },
+      "individual_extract_fan_speed": {
+        "name": "Az elszívó ventilátor sebessége egyéni üzemmódban"
+      },
+      "individual_supply_fan_speed": {
+        "name": "A befúvó ventilátor sebessége egyéni üzemmódban"
+      },
+      "extra_extract_fan_speed": {
+        "name": "Az elszívó ventilátor sebessége extra üzemmódban"
+      },
+      "extra_supply_fan_speed": {
+        "name": "A befúvó ventilátor sebessége extra üzemmódban"
+      },
+      "home_air_temp_target": {
+        "name": "A befújt levegő célhőmérséklete otthoni üzemmódban"
+      },
+      "away_air_temp_target": {
+        "name": "A befújt levegő célhőmérséklete távolléti üzemmódban"
+      },
+      "boost_air_temp_target": {
+        "name": "A befújt levegő célhőmérséklete intenzív üzemmódban"
+      },
+      "extra_air_temp_target": {
+        "name": "A befújt levegő célhőmérséklete extra üzemmódban"
+      },
+      "individual_air_temp_target": {
+        "name": "A befújt levegő célhőmérséklete egyéni üzemmódban"
+      },
+      "max_rh": {
+        "name": "A relatív páratartalom határértéke"
+      },
+      "max_co2": {
+        "name": "CO₂/VOC-határérték"
+      },
+      "extract_fan_balance": {
+        "name": "Az elszívó ventilátor beszabályozása"
+      },
+      "supply_fan_balance": {
+        "name": "A befúvó ventilátor beszabályozása"
+      },
+      "max_fan_speed_extract": {
+        "name": "Az elszívó ventilátor maximális sebessége"
+      },
+      "max_fan_speed_supply": {
+        "name": "A befúvó ventilátor maximális sebessége"
+      },
+      "post_heater_winter_setpoint": {
+        "name": "Az utófűtés téli célhőmérséklete"
+      },
+      "mlv_supply_lower_limit": {
+        "name": "A befújt levegő alsó hőmérséklethatára (MLV)"
+      },
+      "supply_air_defrost_temp": {
+        "name": "A befújt levegő leolvasztási hőmérséklete"
+      },
+      "mlv_summer_setpoint": {
+        "name": "Az MLV nyári célhőmérséklete"
+      },
+      "mlv_winter_setpoint": {
+        "name": "Az MLV téli célhőmérséklete"
+      },
+      "filter_reminder_auto_time": {
+        "name": "Az automatikus szűrőcsere-emlékeztető időköze"
+      },
+      "cf_base_airflow_away_supply": {
+        "name": "Befúvási alaptérfogatáram távolléti üzemmódban"
+      },
+      "cf_base_airflow_away_extract": {
+        "name": "Elszívási alaptérfogatáram távolléti üzemmódban"
+      },
+      "cf_base_airflow_home_supply": {
+        "name": "Befúvási alaptérfogatáram otthoni üzemmódban"
+      },
+      "cf_base_airflow_home_extract": {
+        "name": "Elszívási alaptérfogatáram otthoni üzemmódban"
+      },
+      "cf_base_airflow_boost_supply": {
+        "name": "Befúvási alaptérfogatáram intenzív üzemmódban"
+      },
+      "cf_base_airflow_boost_extract": {
+        "name": "Elszívási alaptérfogatáram intenzív üzemmódban"
+      }
+    },
+    "select": {
+      "kwl_state": {
+        "name": "A KWL üzemmódja"
+      },
+      "temp_control_mode": {
+        "name": "A hőmérséklet-szabályozás módja"
+      },
+      "heat_exchanger": {
+        "name": "Hőcserélő"
+      },
+      "rh_level_mode": {
+        "name": "A páratartalom-szabályozás módja"
+      },
+      "timed_function_mode": {
+        "name": "Az időzített funkció üzemmódja"
+      }
+    },
+    "sensor": {
+      "outside_temperature": {
+        "name": "A külső levegő hőmérséklete"
+      },
+      "supply_temperature": {
+        "name": "A befújt levegő hőmérséklete"
+      },
+      "indoor_temperature": {
+        "name": "Az elszívott levegő hőmérséklete"
+      },
+      "exhaust_temperature": {
+        "name": "A kidobott levegő hőmérséklete"
+      },
+      "air_rh": {
+        "name": "A levegő relatív páratartalma"
+      },
+      "current_fan_speed": {
+        "name": "Aktuális ventilátorsebesség"
+      },
+      "extract_fan_rpm": {
+        "name": "Az elszívó ventilátor fordulatszáma"
+      },
+      "supply_fan_rpm": {
+        "name": "A befúvó ventilátor fordulatszáma"
+      },
+      "cell_state": {
+        "name": "A hőcserélő állapota"
+      },
+      "filter_changed": {
+        "name": "Utolsó szűrőcsere"
+      },
+      "filter_due": {
+        "name": "Következő szűrőcsere"
+      },
+      "filter_remaining_days": {
+        "name": "A szűrőcseréig hátralévő napok"
+      },
+      "total_uptime_years": {
+        "name": "Az üzemidő évben megadott része"
+      },
+      "total_uptime_hours": {
+        "name": "Az üzemidő órában megadott része"
+      },
+      "current_uptime_hours": {
+        "name": "Az indítás óta eltelt üzemórák"
+      },
+      "rh_sensor_count": {
+        "name": "Külső páratartalom-érzékelők száma"
+      },
+      "co2_sensor_count": {
+        "name": "CO₂-érzékelők száma"
+      },
+      "voc_sensor_count": {
+        "name": "VOC-érzékelők száma"
+      },
+      "heat_recovery_efficiency": {
+        "name": "A hővisszanyerés hatásfoka"
+      },
+      "extra_timer_remaining": {
+        "name": "Az extra üzemmódból hátralévő idő"
+      },
+      "boost_timer_remaining": {
+        "name": "Az intenzív üzemmódból hátralévő idő"
+      },
+      "individual_timer_remaining": {
+        "name": "Az egyéni üzemmódból hátralévő idő"
+      },
+      "multisensor_temp": {
+        "name": "A kombinált érzékelő által mért hőmérséklet"
+      },
+      "multisensor_rh": {
+        "name": "A kombinált érzékelő által mért páratartalom"
+      },
+      "co2_value": {
+        "name": "CO₂-koncentráció"
+      },
+      "io_extract_fan": {
+        "name": "Az elszívó ventilátor vezérlőkimenete"
+      },
+      "io_supply_fan": {
+        "name": "A befúvó ventilátor vezérlőkimenete"
+      },
+      "rh_level": {
+        "name": "Páratartalomszint"
+      },
+      "co2_level": {
+        "name": "CO₂-szint"
+      },
+      "mlv_state": {
+        "name": "Az MLV állapota"
+      },
+      "cloud_status": {
+        "name": "A felhőkapcsolat állapota"
+      },
+      "supply_airflow": {
+        "name": "Befúvási térfogatáram"
+      },
+      "extract_airflow": {
+        "name": "Elszívási térfogatáram"
+      },
+      "condensation_prevention": {
+        "name": "Páralecsapódás elleni védelem"
+      },
+      "constant_fan_max": {
+        "name": "A ventilátor maximális értéke állandó térfogatáramnál"
+      },
+      "constant_fan_min": {
+        "name": "A ventilátor minimális értéke állandó térfogatáramnál"
+      },
+      "constant_fan_balance": {
+        "name": "A ventilátorok beszabályozása állandó térfogatáramnál"
+      },
+      "timed_function_return_mode": {
+        "name": "Az időzített funkció után visszaálló üzemmód"
+      },
+      "rh_sensor": {
+        "name": "{index}. páratartalom-érzékelő"
+      },
+      "co2_sensor": {
+        "name": "{index}. CO₂-érzékelő"
+      },
+      "voc_sensor": {
+        "name": "{index}. VOC-érzékelő"
+      },
+      "measured_supply": {
+        "name": "Mért befúvási térfogatáram"
+      },
+      "measured_extract": {
+        "name": "Mért elszívási térfogatáram"
+      },
+      "cf_supply_fan_load": {
+        "name": "A befúvó ventilátor terhelése állandó térfogatáramnál"
+      },
+      "cf_extract_fan_load": {
+        "name": "Az elszívó ventilátor terhelése állandó térfogatáramnál"
+      }
+    },
+    "switch": {
+      "on_off_switch": {
+        "name": "Be- és kikapcsolás"
+      },
+      "weekly_timer_switch": {
+        "name": "Heti időprogram"
+      },
+      "filter_reminder_enabled": {
+        "name": "Szűrőcsere-emlékeztető"
+      },
+      "rh_control_home": {
+        "name": "Páratartalom-szabályozás otthoni üzemmódban"
+      },
+      "rh_control_away": {
+        "name": "Páratartalom-szabályozás távolléti üzemmódban"
+      },
+      "rh_control_boost": {
+        "name": "Páratartalom-szabályozás intenzív üzemmódban"
+      },
+      "bypass_setting": {
+        "name": "Megkerülő ág"
+      },
+      "stepless_bypass": {
+        "name": "Fokozatmentes megkerülő ág"
+      },
+      "cool_heat_recovery": {
+        "name": "Hűtési energia visszanyerése"
+      },
+      "extra_enabled": {
+        "name": "Extra üzemmód engedélyezése"
+      },
+      "timed_function_enabled": {
+        "name": "Időzített funkció"
+      },
+      "co2_control_home": {
+        "name": "CO₂-szabályozás otthoni üzemmódban"
+      },
+      "co2_control_away": {
+        "name": "CO₂-szabályozás távolléti üzemmódban"
+      },
+      "co2_control_boost": {
+        "name": "CO₂-szabályozás intenzív üzemmódban"
+      }
+    },
+    "time": {
+      "intensive_duration": {
+        "name": "Az intenzív üzemmód időtartama"
+      },
+      "extra_mode_duration": {
+        "name": "Az extra üzemmód időtartama"
+      },
+      "individual_mode_duration": {
+        "name": "Az egyéni üzemmód időtartama"
+      }
+    }
+  },
+  "exceptions": {
+    "write_rejected": {
+      "message": "{context}: a készülék nem igazolta vissza az írást (válasz: {response})."
+    },
+    "device_timeout": {
+      "message": "A készülék nem válaszolt {timeout} másodpercen belül ezen a címen: {url}."
+    },
+    "invalid_reply": {
+      "message": "A készülék {length} bájtos választ küldött. Az olvasási keretnek legalább {minimum} bájtosnak kell lennie."
+    },
+    "intensive_duration_unknown": {
+      "message": "Az intenzív üzemmód időtartama még ismeretlen. Várd meg a következő frissítést, majd próbáld újra."
+    },
+    "individual_duration_unknown": {
+      "message": "Az egyéni üzemmód időtartama még ismeretlen. Várd meg a következő frissítést, majd próbáld újra."
+    },
+    "individual_fan_speed": {
+      "message": "Egyéni üzemmódban a befúvó és az elszívó ventilátor sebességét a hozzájuk tartozó számértékekkel állíthatod be."
+    },
+    "date_out_of_range": {
+      "message": "A készülék csak a {minimum} és {maximum} közötti dátumokat tárolja."
+    },
+    "update_failed": {
+      "message": "Hiba a készülékkel folytatott kommunikáció során: {error}"
+    }
+  }
+}
