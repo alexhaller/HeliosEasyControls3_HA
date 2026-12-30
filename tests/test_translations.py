@@ -85,8 +85,8 @@ def test_strings_and_english_translation_are_identical() -> None:
     ).read_bytes()
 
 
-def test_german_translation_exists() -> None:
-    assert LANGUAGES == ["de", "en"]
+def test_supported_translations_exist() -> None:
+    assert {"de", "en", "hu"} <= set(LANGUAGES)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
