@@ -2,38 +2,44 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main]
+  workflow_dispatch:
+  # Recover a publication if an automated merge did not emit a push event.
+  schedule:
+    - cron: '27 4 * * *'
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+concurrency:
+  group: release-main
+  cancel-in-progress: false
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+permissions: {}
 
 jobs:
   release:
-    name: Release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    if: "!contains(github.event.head_commit.message, '[skip ci]')"
-
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      pr: ${{ steps.release.outputs.pr }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Prepare release PR or publish merged release
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          target-branch: main
 
-      - name: Release
-        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
-        with:
-          extra_plugins: |
-            @semantic-release/changelog
-            @semantic-release/exec
-            @semantic-release/git
-            conventional-changelog-conventionalcommits@^9
+  validate-release-pr:
+    needs: release
+    if: needs.release.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Run the existing checks on the release branch
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BRANCH: ${{ fromJSON(needs.release.outputs.pr).headBranchName }}
+        run: gh workflow run validate.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH"
